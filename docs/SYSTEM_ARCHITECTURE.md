@@ -17,9 +17,10 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 
 ---
 
-## 2. Frontend & Backend Connection (Phase 1 Baseline)
+## 2. Frontend & Backend Connection (Phase 1–2 Baseline)
 
 - **Frontend Dev Server:** Vite (`http://localhost:5173`)
+- **Frontend Routing Architecture:** `BrowserRouter` in `client/src/App.jsx` delegates to `AppRoutes` (`client/src/routes/AppRoutes.jsx`), separating `AuthLayout` (`/login`, `/register`) from `AppLayout` (`/dashboard`, `/discussions`, `/discussions/create`, `/discussions/:id`, `/communities`, `/communities/:id`, `/chat`, `/profile`), with `/` redirecting to `/dashboard` and `*` rendering `NotFoundPage`.
 - **Backend Server:** Express.js (`http://localhost:5000`)
 - **CORS Configuration:** `server/app.js` configures `cors` with `origin: process.env.CLIENT_URL || 'http://localhost:5173'` and `credentials: true`.
 - **Health Check:** `GET /api/health` returns JSON `{ status: "ok", service: "community-forum-server", timestamp }`.
