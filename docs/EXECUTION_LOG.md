@@ -37,3 +37,15 @@
   - Documented Git workflow, branch strategy, and commit conventions in `docs/GITHUB_AND_DEPLOYMENT.md`.
   - Staged and committed all 15 initial documentation files in `docs/` with commit message `docs(project): initialize technical documentation and development roadmap`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-18 — Phase 1: Project Setup & Foundation
+- **Phase:** Phase 1 — Project Setup
+- **Actions Performed:**
+  - Verified runtime environment (`Node.js v22.23.2`, `npm 12.0.2`) and confirmed clean `main` branch (`b872181`).
+  - Created modular directory trees under `client/` and `server/`.
+  - Initialized React + Vite + Tailwind CSS v4 frontend (`client/`) with `react-router-dom`, `axios`, and `socket.io-client`.
+  - Initialized Node.js + Express ES module backend (`server/`) with `express`, `mongoose`, `dotenv`, `cors`, `bcryptjs`, `jsonwebtoken`, `socket.io`, `helmet`, `express-rate-limit`, `zod`, and `nodemon`.
+  - Added minimal `GET /api/health` endpoint in `server/app.js` and entry point in `server/server.js`.
+  - Created root `.gitignore`, `package.json`, `README.md`, `LICENSE` (MIT), and `server/.env.example`.
+  - Verified frontend build, frontend dev server (`http://localhost:5173` -> `200`), backend server startup, and `GET http://localhost:5000/api/health` (`200`).
+- **Push Status:** Not pushed (no Git remote configured).

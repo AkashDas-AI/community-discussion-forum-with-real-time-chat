@@ -10,7 +10,8 @@
 - **Local Repository:** Initialized on branch `main`
 - **Commit Author:** `Akash Das` (configured locally via `git config --local user.name "Akash Das"`)
 - **Configured Remote:** None configured yet (`git remote -v` empty)
-- **`.gitignore`:** Pending creation in Phase 1 (will exclude `node_modules/`, `.env`, `.env.*`, build output, coverage output, temporary files, and OS-specific files while allowing `.env.example`)
+- **`.gitignore`:** Created in root `.gitignore`; excludes `node_modules/`, `.env`, `.env.*`, `dist/`, `build/`, logs, coverage, and OS/editor files while allowing `.env.example`
+- **License:** MIT License (`LICENSE`, Copyright 2026 Akash Das)
 
 ---
 

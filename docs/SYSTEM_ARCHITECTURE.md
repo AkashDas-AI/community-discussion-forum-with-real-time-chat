@@ -1,43 +1,80 @@
 # System Architecture
 
-> **Document Status:** Initialized (Pre-Implementation)
+> **Document Status:** Active (Phase 1 — Foundation Established)
 > **Last Updated:** 2026-12-18
 
 ---
 
 ## 1. High-Level Architecture Overview
 
-This document describes how the **Community Discussion Forum with Real-Time Chat** is structured across the client, server, real-time layer, and database.
-
-*To be populated as the tech stack and application structure are established.*
+The **Community Discussion Forum with Real-Time Chat** follows a **modular monolithic MERN architecture** with clean separation between the frontend (`client/`), backend (`server/`), and technical documentation (`docs/`).
 
 ```text
-[Client (Frontend)]
-    ├── HTTP / REST API ──────► [Backend Server] ──► [Database]
-    └── WebSocket (Socket.IO) ─► [Socket.IO Server] ─► [Database / Presence Store]
+[Client: React + Vite + Tailwind CSS (port 5173)]
+    ├── HTTP / REST API (Axios) ──────► [Server: Node.js + Express (port 5000)] ──► [MongoDB Atlas (Phase 4)]
+    └── WebSocket (Socket.IO Client) ─► [Socket.IO Server (Phase 8)] ────────────► [MongoDB Atlas (Phase 8)]
 ```
 
 ---
 
-## 2. Frontend & Backend Connection
+## 2. Frontend & Backend Connection (Phase 1 Baseline)
 
-*To be documented once client and server entry points are created:*
-- API base URL and proxy/CORS configuration
-- HTTP client setup (headers, credentials, interceptors)
-- Socket.IO client connection lifecycle and authentication handshake
+- **Frontend Dev Server:** Vite (`http://localhost:5173`)
+- **Backend Server:** Express.js (`http://localhost:5000`)
+- **CORS Configuration:** `server/app.js` configures `cors` with `origin: process.env.CLIENT_URL || 'http://localhost:5173'` and `credentials: true`.
+- **Health Check:** `GET /api/health` returns JSON `{ status: "ok", service: "community-forum-server", timestamp }`.
+- **Socket.IO Connection:** Planned for Phase 8.
 
 ---
 
 ## 3. Data Flow (Client ↔ Server ↔ Database)
 
-### 3.1 Standard Request-Response Flow (REST)
-*To be populated with concrete middleware, controller, service, and repository/model layers.*
-
-### 3.2 Real-Time Event Flow (Socket.IO)
-*To be populated with socket connection, room subscription, event emission, persistence, and broadcast flow.*
+- **Phase 1 Baseline:** Express handles `GET /api/health` directly via `server/app.js` with `helmet()`, `cors()`, and `express.json()` middleware.
+- **Planned Layering (Phases 3–8):** `Routes → Validators (Zod) → Middleware (Auth/Rate Limit) → Controllers → Services → Mongoose Models → MongoDB Atlas`.
 
 ---
 
-## 4. Directory & Layering Structure
+## 4. Directory Structure
 
-*To be updated when application directories are scaffolded.*
+```text
+Community Discussion Forum with Real-Time Chat/
+├── client/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/ (common, layout, discussions, comments, chat, communities, notifications)
+│   │   ├── pages/      (auth, dashboard, discussions, chat, communities, profile)
+│   │   ├── layouts/
+│   │   ├── routes/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   ├── sockets/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── vite.config.js
+│   └── package.json
+├── server/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── sockets/
+│   │   ├── validators/
+│   │   └── utils/
+│   ├── app.js
+│   ├── server.js
+│   ├── .env.example
+│   └── package.json
+├── docs/               (15 technical documentation files)
+├── .gitignore
+├── package.json
+├── README.md
+└── LICENSE
+```
