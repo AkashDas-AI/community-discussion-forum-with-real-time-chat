@@ -9,7 +9,7 @@
 
 | ID | Area | Severity | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| P1-01 | Backend Dependencies | Critical / High | Remaining 3 `npm audit` vulnerabilities in `server/`: `mongoose@8.24.15` / `mongodb@6.20.0` (2 critical: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj; fix requires major upgrade to `mongoose@9.13.6`) and `zod@3.25.76` (1 high: GHSA-mrhx-c7xc-m3w5; fix requires major upgrade to `zod@4.6.7`). Mitigated via trusted Atlas SRV config and strict payload/collection bounds in Phases 3–7 unless major upgrades are explicitly approved. | Documented Residual Risk |
+| P1-01 | Backend Dependencies | Critical / High | Remaining 3 unresolved `npm audit` vulnerabilities in `server/`: `mongoose@8.24.15` / `mongodb@6.20.0` (2 critical: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj; `mongoose@8.24.15` is the final `8.x` release and pins `mongodb@~6.20.0`, so resolution requires major upgrade to `mongoose@9.13.6`) and `zod@3.25.76` (1 high: GHSA-mrhx-c7xc-m3w5; `zod@3.25.76` is the final `3.x` release, so resolution requires major upgrade to `zod@4.6.7`). Neither is fixed or fully mitigated; major-version upgrade approval is required before Phases 3–4. | Unresolved (Major Upgrade Required) |
 | P1-02 | Environment & Remote | Info | No `server/.env` file created (intentionally excluded from Git); developer must copy `server/.env.example` to `server/.env` and supply MongoDB Atlas / JWT values in Phases 4–5. No Git remote configured yet. | Expected |
 
 ---

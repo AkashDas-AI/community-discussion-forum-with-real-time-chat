@@ -18,7 +18,7 @@
 | Package | Installed Version | Purpose |
 | :--- | :--- | :--- |
 | `express` | `4.22.3` | HTTP server and REST API framework |
-| `mongoose` | `8.24.15` | MongoDB ODM (to be connected in Phase 4) |
+| `mongoose` | `8.24.15` | MongoDB ODM (final `8.x` release; pins `mongodb@~6.20.0`; major upgrade to `9.x` tracked as pre-Phase 4 security decision) |
 | `dotenv` | `16.6.1` | Environment variable loading |
 | `cors` | `2.8.6` | Cross-Origin Resource Sharing middleware |
 | `bcryptjs` | `2.4.3` | Password hashing |
@@ -26,7 +26,7 @@
 | `socket.io` | `4.8.4` | Real-time WebSocket server |
 | `helmet` | `8.3.1` | HTTP security headers |
 | `express-rate-limit` | `7.5.1` | Request rate limiting |
-| `zod` | `3.25.76` | Schema-based request validation |
+| `zod` | `3.25.76` | Schema-based request validation (final `3.x` release; major upgrade to `4.x` tracked as pre-Phase 3 security decision) |
 | `nodemon` (dev) | `3.1.11` | Auto-reload development server (downgraded from `3.1.14` via `npm audit fix` to resolve `minimatch` advisory) |
 
 ### 2.2 Frontend Dependencies (`client/package.json` — ES Modules `"type": "module"`)

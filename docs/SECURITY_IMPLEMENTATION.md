@@ -31,15 +31,20 @@
 
 ## 3. Security Audit Notes
 
-### 2026-12-18 — Phase 1 Backend `npm audit` & Frontend `allowScripts` Review
-- **Initial Backend Audit (`server/`):** Reported 5 vulnerabilities (2 moderate, 1 high, 2 critical):
-  1. `minimatch@10.2.6` (Moderate, transitive via `nodemon@3.1.14`, devDependency only) — GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4.
-  2. `nodemon@3.1.14` (Moderate, direct devDependency, via `minimatch`).
-  3. `mongodb@6.20.0` (Critical, transitive via `mongoose@8.24.15`, runtime dependency) — GHSA-qmhq-mh7j-xr7c (Critical), GHSA-77w5-j825-v4qm (High), GHSA-c5cf-gf4q-92vj (Moderate).
-  4. `mongoose@8.24.15` (Critical, direct runtime dependency, via `mongodb`).
-  5. `zod@3.25.76` (High, direct runtime dependency) — GHSA-mrhx-c7xc-m3w5 (memory exhaustion on oversized constrained collections).
-- **Remediation Applied:** Ran `npm --prefix server audit fix` (non-breaking). This updated `nodemon` (`3.1.14 -> 3.1.11`) and `minimatch` (`10.2.6 -> 3.1.5`), resolving both moderate devDependency vulnerabilities.
-- **Remaining Residual Risks (3 vulnerabilities: 1 high, 2 critical):**
-  - `mongoose@8.24.15` / `mongodb@6.20.0`: Patch requires major-version upgrade to `mongoose@9.13.6` (`isSemVerMajor: true`). Deferred to avoid unapproved breaking major upgrades; mitigated operationally by using a trusted MongoDB Atlas SRV URI and not using OIDC human-callback auth.
-  - `zod@3.25.76`: Patch requires major-version upgrade to `zod@4.6.7` (`isSemVerMajor: true`). Deferred to avoid breaking Zod v3 -> v4 API changes; to be mitigated in Phases 3–7 by enforcing strict `express.json()` body size limits and bounded array/collection lengths.
-- **Frontend `allowScripts` (`client/`):** Approved `esbuild@0.25.12` specifically via `npm --prefix client install-scripts approve esbuild` without disabling global script protections. `npm --prefix client audit` reports `0 vulnerabilities`.
+### 2026-12-18 — Phase 1 Final Dependency Security Review
+- **Resolved Vulnerabilities (2 Moderate — Dev Only):**
+  - `nodemon@3.1.14` → `3.1.11` and `minimatch@10.2.6` → `3.1.5` via non-breaking `npm --prefix server audit fix`. Declared range `nodemon@^3.1.9` in `server/package.json` remains consistent with `server/package-lock.json`.
+- **Unresolved Vulnerabilities (3 Total: 2 Critical, 1 High — Runtime Dependencies):**
+  1. **`mongodb@6.20.0` (Critical, transitive via `mongoose@8.24.15`):**
+     - `GHSA-qmhq-mh7j-xr7c` (Critical, `>=3.3.3 <7.8.0`): SRV validation can redirect database traffic outside the expected domain.
+     - `GHSA-77w5-j825-v4qm` (High, `>=6.11.0 <6.22.0`): Timeout handling can expose other users' database replies.
+     - `GHSA-c5cf-gf4q-92vj` (Moderate, `>=6.7.0 <7.9.0`): OIDC `ENVIRONMENT` confusion bypasses `ALLOWED_HOSTS` and leaks human-callback bearer tokens.
+     - **Compatibility Finding:** `mongoose@8.24.15` is the final `8.x` release and pins `"mongodb": "~6.20.0"`. Upgrading `mongodb` independently to `6.22.0` or `7.8.0`/`7.9.0` is not supported by Mongoose `8.x`. No patched release exists within Mongoose `8.x`; full resolution requires migrating to `mongoose@9.13.6` (`mongodb@~7.9`, major breaking upgrade).
+  2. **`mongoose@8.24.15` (Critical, direct runtime dependency, via `mongodb@6.20.0`):** Same root dependency path and major-version upgrade requirement (`mongoose@9.13.6`).
+  3. **`zod@3.25.76` (High, direct runtime dependency):**
+     - `GHSA-mrhx-c7xc-m3w5` (High, `<4.6.6`, CVSS 7.5): Memory exhaustion when validating oversized constrained collections.
+     - **Compatibility Finding:** `zod@3.25.76` is the final `3.x` release; no patched Zod `3.x` release exists. First patched version is `zod@4.6.6` (latest `4.6.7`, major breaking upgrade with API changes to error formatting and schema helpers).
+- **Defensive Measures vs. Residual Risk:**
+  - Neither `mongoose`/`mongodb` nor `zod` vulnerabilities are fixed or fully mitigated in Phase 1. Request-body size limits alone do not completely mitigate `GHSA-mrhx-c7xc-m3w5`, and avoiding OIDC or using Atlas SRV does not eliminate `GHSA-77w5-j825-v4qm` or `GHSA-qmhq-mh7j-xr7c`.
+  - **Future Upgrade Requirements:** Evaluate and approve major-version upgrades to `zod@4.6.7` (before Phase 3 validation implementation) and `mongoose@9.13.6` (before Phase 4 database implementation).
+- **Frontend (`client/`):** `esbuild@0.25.12` approved via `npm --prefix client install-scripts approve esbuild`; `npm --prefix client audit` reports `0 vulnerabilities`.
