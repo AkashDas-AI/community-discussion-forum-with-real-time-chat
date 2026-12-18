@@ -74,4 +74,5 @@
 ## 3. Shared Utilities & Design System
 
 - `client/src/utils/cn.js`: Lightweight className concatenation helper.
+- `client/src/utils/validation.js`: Shared email validation helper (`isValidEmail`) used by `LoginPage` and `RegisterPage`.
 - `client/src/index.css`: Tailwind CSS v4 `@theme` design tokens (Primary `#4F46E5`, Accent `#6366F1`, Ink `#0F172A`, Muted `#64748B`, Canvas `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Success `#16A34A`), Inter font stack, accessible focus-visible outlines, `.surface-card`, `.surface-glass`, and `.bento-grid`.

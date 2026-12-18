@@ -87,3 +87,13 @@
   - Implemented all 10 application pages (`DashboardPage`, `DiscussionsPage`, `CreateDiscussionPage`, `DiscussionDetailPage`, `CommunitiesPage`, `CommunityDetailPage`, `ChatPage`, `ProfilePage`, `LoginPage`, `RegisterPage`) with client-side validation, search/filtering/sorting, and responsive layouts.
   - Verified production build via `npm --prefix client run build` (`79 modules transformed`, built in `1.63s`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-18 — Phase 2 (Task 3): Frontend Integration, Refinement & Quality Review
+- **Phase:** Phase 2 — Task 3 (Integration & Refinement)
+- **Actions Performed:**
+  - Fixed route-parameter state sync bugs in `DiscussionDetailPage` and `CommunityDetailPage` when navigating between `:id` routes.
+  - Updated `getUserById` in `mockData.js` to return a neutral `Unknown Member` fallback instead of `MOCK_CURRENT_USER`.
+  - Connected `Topbar` global search to `/discussions?q=...` (with `useSearchParams` sync in `DiscussionsPage`), wired `MOCK_NOTIFICATIONS` into the `Topbar` notification dropdown, and used `MOCK_CURRENT_USER`.
+  - Enhanced `Input` (`labelAction` prop) and `Modal` (`aria-labelledby` + `max-h-[90vh]` scroll body); extracted `isValidEmail` to `client/src/utils/validation.js` and reused `Input` in `LoginPage`/`RegisterPage`; added inline `nameError` validation in `ProfilePage`.
+  - Verified production build (`80 modules transformed`, built in `1.75s`) and confirmed `0` backend/socket imports in `client/src`.
+- **Push Status:** Not pushed (no Git remote configured).
