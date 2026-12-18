@@ -1,0 +1,57 @@
+# GitHub and Deployment
+
+> **Document Status:** Active (Git Workflow Configured; Remote Pending)
+> **Last Updated:** 2026-12-18
+
+---
+
+## 1. Git & GitHub Configuration
+
+- **Local Repository:** Initialized on branch `main`
+- **Commit Author:** `Akash Das` (configured locally via `git config --local user.name "Akash Das"`)
+- **Configured Remote:** None configured yet (`git remote -v` empty)
+- **`.gitignore`:** Pending creation in Phase 1 (will exclude `node_modules/`, `.env`, `.env.*`, build output, coverage output, temporary files, and OS-specific files while allowing `.env.example`)
+
+---
+
+## 2. Branch Strategy
+
+- Primary branch: `main`
+- All phase work is committed cleanly on the active branch and pushed to the configured remote once available.
+- Never force-push, overwrite remote history, or change remote URLs without explicit approval.
+
+---
+
+## 3. Commit Conventions
+
+All commits follow the structured format:
+
+`type(scope): concise description of the change`
+
+- **Approved Types:** `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `style`, `perf`
+- **Rules:**
+  - Lowercase types and scopes.
+  - Start descriptions with an action verb (`implement`, `add`, `configure`, `document`, `update`, `resolve`, `prevent`, `improve`, `refactor`).
+  - Keep commits logically scoped per feature, module, test, fix, or documentation update.
+  - Never use generic phase-only messages or numerical prefixes.
+
+---
+
+## 4. Push & Clean Working Tree Workflow
+
+1. Inspect `git status` and staged changes to ensure no secrets or sensitive files (`.env`, credentials, tokens) are included.
+2. Verify current branch and configured remote (`git remote -v`).
+3. Push commits to the configured remote branch when a remote is available, and verify push success and commit hashes.
+4. Maintain `nothing to commit, working tree clean` at the end of every phase.
+
+---
+
+## 5. Build & Packaging
+
+*To be documented with frontend and backend build commands and artifact outputs.*
+
+---
+
+## 6. Deployment Architecture
+
+*To be documented when deployment targets, hosting services, database hosting, environment configuration, and health checks are set up.*
