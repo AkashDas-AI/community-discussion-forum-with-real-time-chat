@@ -1,6 +1,6 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 1)
+> **Document Status:** Active (Phase 1 Corrective Verification Complete)
 > **Last Updated:** 2026-12-18
 
 ---
@@ -9,12 +9,13 @@
 
 | ID | Area | Severity | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| P1-01 | Backend Dependencies | Info | `npm install` in `server/` reported 5 audit vulnerabilities (2 moderate, 1 high, 2 critical) in transitive dependencies at install time. Review with `npm audit` before production deployment. | Open (Deferred to Phase 11) |
-| P1-02 | Frontend Dependencies | Info | `npm install` in `client/` logged `esbuild@0.25.12` postinstall script blocked by npm `allowScripts` policy; `vite build` and `vite` dev server still succeeded cleanly. | Monitoring |
-| P1-03 | Environment & Remote | Info | No `server/.env` file created (intentionally excluded from Git); developer must copy `server/.env.example` to `server/.env` and supply MongoDB Atlas / JWT values in Phases 4–5. No Git remote configured yet. | Expected |
+| P1-01 | Backend Dependencies | Critical / High | Remaining 3 `npm audit` vulnerabilities in `server/`: `mongoose@8.24.15` / `mongodb@6.20.0` (2 critical: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj; fix requires major upgrade to `mongoose@9.13.6`) and `zod@3.25.76` (1 high: GHSA-mrhx-c7xc-m3w5; fix requires major upgrade to `zod@4.6.7`). Mitigated via trusted Atlas SRV config and strict payload/collection bounds in Phases 3–7 unless major upgrades are explicitly approved. | Documented Residual Risk |
+| P1-02 | Environment & Remote | Info | No `server/.env` file created (intentionally excluded from Git); developer must copy `server/.env.example` to `server/.env` and supply MongoDB Atlas / JWT values in Phases 4–5. No Git remote configured yet. | Expected |
 
 ---
 
 ## 2. Debugging & Resolution Log
 
 - **2026-12-18 (Phase 1 Verification):** Initial `Start-Process -FilePath "npm"` failed on Windows PowerShell because `npm` resolves to `npm.cmd`; resolved by invoking `node node_modules/vite/bin/vite.js` directly for the automated dev server startup probe.
+- **2026-12-18 (Phase 1 Corrective Review — Backend Audit):** `npm --prefix server audit fix` resolved 2 moderate devDependency vulnerabilities by updating `nodemon` (`3.1.14 -> 3.1.11`) and `minimatch` (`10.2.6 -> 3.1.5`).
+- **2026-12-18 (Phase 1 Corrective Review — Frontend `esbuild` Warning):** `npm --prefix client install-scripts approve esbuild` approved `esbuild@0.25.12` specifically; subsequent `npm install`, `vite build`, and `vite` dev server checks passed with zero warnings.

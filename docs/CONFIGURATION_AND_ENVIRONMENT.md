@@ -27,7 +27,7 @@
 | `helmet` | `8.3.1` | HTTP security headers |
 | `express-rate-limit` | `7.5.1` | Request rate limiting |
 | `zod` | `3.25.76` | Schema-based request validation |
-| `nodemon` (dev) | `3.1.14` | Auto-reload development server |
+| `nodemon` (dev) | `3.1.11` | Auto-reload development server (downgraded from `3.1.14` via `npm audit fix` to resolve `minimatch` advisory) |
 
 ### 2.2 Frontend Dependencies (`client/package.json` — ES Modules `"type": "module"`)
 | Package | Installed Version | Purpose |
@@ -47,6 +47,7 @@
 ## 3. Configuration Files
 
 - **Root `package.json`:** Provides convenience scripts `dev:client`, `dev:server`, `start:server`, and `build:client`.
+- **`client/package.json`:** Includes `"allowScripts": { "esbuild": true }` (approved via `npm --prefix client install-scripts approve esbuild` for `esbuild@0.25.12`).
 - **`client/vite.config.js`:** Configures `@vitejs/plugin-react` and `@tailwindcss/vite`.
 - **`client/src/index.css`:** Uses Tailwind CSS v4 `@import "tailwindcss";` syntax.
 - **`.gitignore`:** Excludes `node_modules/`, `.env`, `.env.*` (while allowing `.env.example`), `dist/`, `build/`, logs, coverage, and OS/editor files.

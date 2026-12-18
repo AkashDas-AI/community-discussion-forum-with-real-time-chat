@@ -49,3 +49,12 @@
   - Created root `.gitignore`, `package.json`, `README.md`, `LICENSE` (MIT), and `server/.env.example`.
   - Verified frontend build, frontend dev server (`http://localhost:5173` -> `200`), backend server startup, and `GET http://localhost:5000/api/health` (`200`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-18 — Phase 1: Corrective Verification & Security Audit Review
+- **Phase:** Phase 1 — Corrective Verification
+- **Actions Performed:**
+  - Audited `server/` with `npm audit --json` and `npm ls minimatch mongodb`; applied non-breaking `npm --prefix server audit fix` (`nodemon 3.1.14 -> 3.1.11`, `minimatch 10.2.6 -> 3.1.5`), reducing vulnerabilities from 5 to 3 (remaining `mongoose@8.24.15`/`mongodb@6.20.0` and `zod@3.25.76` require breaking major upgrades).
+  - Resolved `esbuild@0.25.12` npm `allowScripts` warning in `client/` via `npm --prefix client install-scripts approve esbuild`.
+  - Added `.gitkeep` files to all 31 empty planned directories (22 in `client/`, 9 in `server/src/`) so the folder structure is preserved in Git.
+  - Re-verified `npm --prefix client install` (`0` warnings/vulnerabilities), `npm --prefix client run build`, Vite dev server (`200`), and Express `GET /api/health` (`200`).
+- **Push Status:** Not pushed (no Git remote configured).

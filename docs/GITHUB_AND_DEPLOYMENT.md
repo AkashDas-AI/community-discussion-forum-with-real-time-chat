@@ -11,6 +11,7 @@
 - **Commit Author:** `Akash Das` (configured locally via `git config --local user.name "Akash Das"`)
 - **Configured Remote:** None configured yet (`git remote -v` empty)
 - **`.gitignore`:** Created in root `.gitignore`; excludes `node_modules/`, `.env`, `.env.*`, `dist/`, `build/`, logs, coverage, and OS/editor files while allowing `.env.example`
+- **Directory Preservation:** Empty planned directories under `client/` (22) and `server/src/` (9) are preserved in Git via `.gitkeep` files.
 - **License:** MIT License (`LICENSE`, Copyright 2026 Akash Das)
 
 ---
