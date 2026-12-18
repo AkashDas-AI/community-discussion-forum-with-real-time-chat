@@ -3,6 +3,7 @@ import { cn } from '../../utils/cn.js';
 
 export default function Input({
   label,
+  labelAction,
   hint,
   error,
   id,
@@ -20,13 +21,18 @@ export default function Input({
 
   return (
     <div className={cn('space-y-1.5', wrapperClassName)}>
-      {label && (
-        <label
-          htmlFor={inputId}
-          className="block text-xs font-semibold uppercase tracking-wide text-[#0F172A]"
-        >
-          {label}
-        </label>
+      {(label || labelAction) && (
+        <div className="flex items-center justify-between gap-2">
+          {label && (
+            <label
+              htmlFor={inputId}
+              className="block text-xs font-semibold uppercase tracking-wide text-[#0F172A]"
+            >
+              {label}
+            </label>
+          )}
+          {labelAction}
+        </div>
       )}
       <input
         id={inputId}

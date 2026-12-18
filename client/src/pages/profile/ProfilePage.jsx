@@ -27,6 +27,7 @@ export default function ProfilePage() {
   });
   const [editOpen, setEditOpen] = useState(false);
   const [draft, setDraft] = useState(profile);
+  const [nameError, setNameError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
 
   const userDiscussions = getDiscussionsByAuthorId(MOCK_CURRENT_USER.id);
@@ -34,7 +35,11 @@ export default function ProfilePage() {
 
   const handleSave = (event) => {
     event.preventDefault();
-    if (!draft.name.trim()) return;
+    if (!draft.name.trim()) {
+      setNameError('Display name is required.');
+      return;
+    }
+    setNameError('');
     setProfile({
       name: draft.name.trim(),
       role: draft.role.trim() || MOCK_CURRENT_USER.role,
@@ -166,12 +171,15 @@ export default function ProfilePage() {
           </>
         }
       >
-        <form id="edit-profile-form" onSubmit={handleSave} className="space-y-4">
+        <form id="edit-profile-form" onSubmit={handleSave} noValidate className="space-y-4">
           <Input
             label="Display Name"
             value={draft.name}
-            onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-            required
+            onChange={(e) => {
+              setDraft((prev) => ({ ...prev, name: e.target.value }));
+              if (nameError) setNameError('');
+            }}
+            error={nameError}
           />
           <Input
             label="Role / Headline"

@@ -451,7 +451,16 @@ export const MOCK_NOTIFICATIONS = [
 ];
 
 export function getUserById(userId) {
-  return MOCK_USERS.find((user) => user.id === userId) || MOCK_CURRENT_USER;
+  return (
+    MOCK_USERS.find((user) => user.id === userId) || {
+      id: userId || 'unknown',
+      name: 'Unknown Member',
+      handle: 'unknown',
+      role: 'Member',
+      online: false,
+      avatarUrl: '',
+    }
+  );
 }
 
 export function getCommunityById(communityId) {

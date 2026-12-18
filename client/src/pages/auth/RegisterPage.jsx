@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Input } from '../../components/common/index.js';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidEmail } from '../../utils/validation.js';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -25,7 +24,7 @@ export default function RegisterPage() {
 
     if (!form.email.trim()) {
       nextErrors.email = 'Email address is required.';
-    } else if (!EMAIL_REGEX.test(form.email.trim())) {
+    } else if (!isValidEmail(form.email)) {
       nextErrors.email = 'Enter a valid email address.';
     }
 
@@ -99,38 +98,25 @@ export default function RegisterPage() {
           autoComplete="email"
         />
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="register-password"
-              className="block text-xs font-semibold uppercase tracking-wide text-[#0F172A]"
-            >
-              Password
-            </label>
+        <Input
+          label="Password"
+          labelAction={
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="text-xs font-medium text-[#4F46E5] hover:underline cursor-pointer"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
-          </div>
-          <input
-            id="register-password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Minimum 8 characters"
-            value={form.password}
-            onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
-            aria-invalid={Boolean(errors.password)}
-            autoComplete="new-password"
-            className={`w-full h-10 px-3 text-sm bg-white text-[#0F172A] placeholder:text-[#64748B]/70 border rounded-lg transition-colors ${
-              errors.password ? 'border-red-500' : 'border-[#E2E8F0] hover:border-slate-300'
-            }`}
-          />
-          {errors.password && (
-            <p className="text-xs text-red-600">{errors.password}</p>
-          )}
-        </div>
+          }
+          type={showPassword ? 'text' : 'password'}
+          placeholder="Minimum 8 characters"
+          value={form.password}
+          onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
+          error={errors.password}
+          autoComplete="new-password"
+        />
 
         <Input
           label="Confirm Password"

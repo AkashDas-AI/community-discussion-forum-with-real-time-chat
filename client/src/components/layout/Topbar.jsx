@@ -1,18 +1,36 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Dropdown, SearchField } from '../common/index.js';
+import { MOCK_CURRENT_USER, MOCK_NOTIFICATIONS } from '../../data/mockData.js';
 
 export default function Topbar({ onOpenMenu }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
-  const notificationItems = [
-    {
-      key: 'notif-empty',
-      label: 'No new notifications',
-      onClick: () => navigate('/dashboard'),
-    },
-  ];
+  const notificationItems =
+    MOCK_NOTIFICATIONS.length > 0
+      ? MOCK_NOTIFICATIONS.map((item) => ({
+          key: item.id,
+          label: `${item.read ? '' : '• '}${item.text}`,
+          onClick: () => navigate(item.to),
+        }))
+      : [
+          {
+            key: 'notif-empty',
+            label: 'No new notifications',
+            onClick: () => navigate('/dashboard'),
+          },
+        ];
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    navigate(
+      trimmed
+        ? `/discussions?q=${encodeURIComponent(trimmed)}`
+        : '/discussions'
+    );
+  };
 
   const userMenuItems = [
     {
@@ -47,14 +65,16 @@ export default function Topbar({ onOpenMenu }) {
             </svg>
           </button>
 
-          <SearchField
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery('')}
-            placeholder="Search discussions or communities..."
-            label="Global search"
-            className="w-full hidden sm:flex"
-          />
+          <form onSubmit={handleSearchSubmit} className="w-full hidden sm:block">
+            <SearchField
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery('')}
+              placeholder="Search discussions or communities..."
+              label="Global search"
+              className="w-full"
+            />
+          </form>
         </div>
 
         <div className="flex items-center gap-2">
@@ -88,9 +108,9 @@ export default function Topbar({ onOpenMenu }) {
             items={userMenuItems}
             trigger={
               <span className="inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-[#E2E8F0] bg-white hover:bg-slate-50 transition-colors">
-                <Avatar name="Akash Das" size="sm" online={true} />
+                <Avatar name={MOCK_CURRENT_USER.name} size="sm" online={MOCK_CURRENT_USER.online} />
                 <span className="hidden md:inline text-xs font-medium text-[#0F172A]">
-                  Member
+                  {MOCK_CURRENT_USER.name}
                 </span>
               </span>
             }

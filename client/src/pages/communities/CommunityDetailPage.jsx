@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   Badge,
@@ -23,6 +23,14 @@ export default function CommunityDetailPage() {
   const [discussions, setDiscussions] = useState(() =>
     initialCommunity ? getDiscussionsByCommunityId(initialCommunity.id) : []
   );
+
+  useEffect(() => {
+    setJoined(initialCommunity?.joined || false);
+    setMemberCount(initialCommunity?.memberCount || 0);
+    setDiscussions(
+      initialCommunity ? getDiscussionsByCommunityId(initialCommunity.id) : []
+    );
+  }, [id, initialCommunity]);
 
   if (!initialCommunity) {
     return (

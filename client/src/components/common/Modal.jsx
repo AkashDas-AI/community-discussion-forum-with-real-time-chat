@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { cn } from '../../utils/cn.js';
 
 export default function Modal({
@@ -9,6 +9,8 @@ export default function Modal({
   footer,
   maxWidthClass = 'max-w-lg',
 }) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event) => {
@@ -27,18 +29,19 @@ export default function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Dialog'}
+      aria-labelledby={title ? titleId : undefined}
+      aria-label={!title ? 'Dialog' : undefined}
       onClick={onClose}
     >
       <div
         className={cn(
-          'w-full bg-white border border-[#E2E8F0] rounded-xl shadow-[var(--shadow-float)] overflow-hidden',
+          'w-full max-h-[90vh] flex flex-col bg-white border border-[#E2E8F0] rounded-xl shadow-[var(--shadow-float)] overflow-hidden',
           maxWidthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0]">
-          <h2 className="text-base font-semibold text-[#0F172A]">{title}</h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0] shrink-0">
+          <h2 id={titleId} className="text-base font-semibold text-[#0F172A]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -50,7 +53,7 @@ export default function Modal({
             </svg>
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5 overflow-y-auto">{children}</div>
         {footer && (
           <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-end gap-2">
             {footer}

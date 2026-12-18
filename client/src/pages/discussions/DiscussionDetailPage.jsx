@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   Avatar,
@@ -32,6 +32,16 @@ export default function DiscussionDetailPage() {
   );
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState('');
+
+  useEffect(() => {
+    setLiked(initialDiscussion?.likedByCurrentUser || false);
+    setLikeCount(initialDiscussion?.likes || 0);
+    setLocalComments(
+      initialDiscussion ? getCommentsByDiscussionId(initialDiscussion.id) : []
+    );
+    setCommentText('');
+    setCommentError('');
+  }, [id, initialDiscussion]);
 
   const relatedDiscussions = useMemo(() => {
     if (!initialDiscussion) return [];

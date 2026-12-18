@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Button,
   EmptyState,
@@ -12,11 +12,22 @@ import { MOCK_CATEGORIES, MOCK_DISCUSSIONS } from '../../data/mockData.js';
 const PAGE_SIZE = 4;
 
 export default function DiscussionsPage() {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+
   const [discussions, setDiscussions] = useState(MOCK_DISCUSSIONS);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) {
+      setSearchQuery(q);
+      setVisibleCount(PAGE_SIZE);
+    }
+  }, [searchParams]);
 
   const handleToggleLike = (discussionId) => {
     setDiscussions((prev) =>
