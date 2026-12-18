@@ -44,17 +44,30 @@
 | `AppLayout` | `client/src/layouts/AppLayout.jsx` | Shared authenticated-area shell wrapping `Sidebar`, `Topbar`, and `<Outlet />` | Implemented |
 | `AuthLayout` | `client/src/layouts/AuthLayout.jsx` | Standalone centered card layout for `/login` and `/register` | Implemented |
 
-### 2.3 Routing & Page Shells (`client/src/routes/` & `client/src/pages/`)
+### 2.3 Feature Components (`client/src/components/{discussions,comments,communities,chat}/`)
+| Component | Path | Responsibility | Status |
+| :--- | :--- | :--- | :--- |
+| `DiscussionCard` | `client/src/components/discussions/DiscussionCard.jsx` | Discussion summary card with author, category, tags, comment count, and client-side like toggle | Implemented (Mock Data) |
+| `CommentItem` | `client/src/components/comments/CommentItem.jsx` | Renders top-level comment and nested replies with author & timestamps | Implemented (Mock Data) |
+| `CommunityCard` | `client/src/components/communities/CommunityCard.jsx` | Community discovery card with gradient header, member count, and client-side Join/Leave toggle | Implemented (Mock Data) |
+| `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable conversation list with mock presence indicators and unread badges | Implemented (Mock Data) |
+| `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, message bubbles, empty state, and local-only message composer | Implemented (UI Preview) |
+
+### 2.4 Routing, Pages & Mock Data (`client/src/routes/`, `client/src/pages/`, `client/src/data/`)
 | File | Route | Responsibility | Status |
 | :--- | :--- | :--- | :--- |
 | `AppRoutes` | `*` | Configures `AuthLayout` routes, `AppLayout` routes, default `/`, and `*` 404 | Implemented |
-| `LoginPage` / `RegisterPage` | `/login`, `/register` | Minimal auth route shells (full UI in Task 2) | Shell Only |
-| `DashboardPage` | `/dashboard` | Minimal Bento dashboard route shell (full UI in Task 2) | Shell Only |
-| `DiscussionsPage` / `DiscussionDetailPage` / `CreateDiscussionPage` | `/discussions`, `/discussions/:id`, `/discussions/create` | Minimal discussion route shells (full UI in Task 2) | Shell Only |
-| `CommunitiesPage` / `CommunityDetailPage` | `/communities`, `/communities/:id` | Minimal community route shells (full UI in Task 2) | Shell Only |
-| `ChatPage` | `/chat` | Minimal real-time chat route shell (full UI in Task 2) | Shell Only |
-| `ProfilePage` | `/profile` | Minimal profile route shell (full UI in Task 2) | Shell Only |
+| `LoginPage` / `RegisterPage` | `/login`, `/register` | Form validation, show/hide password toggle, UI-only feedback (real auth in Phase 5) | Implemented (UI-Only) |
+| `DashboardPage` | `/dashboard` | Bento summary stats, trending/recent discussions, popular communities, activity preview | Implemented (Mock Data) |
+| `DiscussionsPage` | `/discussions` | Search, category filter, sorting (`newest`, `oldest`, `popular`), load-more pagination | Implemented (Mock Data) |
+| `CreateDiscussionPage` | `/discussions/create` | Form validation, character counters, and local-only submission preview (persistence in Phase 6) | Implemented (UI Preview) |
+| `DiscussionDetailPage` | `/discussions/:id` | Route lookup, Not Found fallback, client-side like toggle, nested comments, local comment composer | Implemented (UI Preview) |
+| `CommunitiesPage` | `/communities` | Community search, Bento grid, client-side Join/Leave toggles | Implemented (Mock Data) |
+| `CommunityDetailPage` | `/communities/:id` | Route lookup, Not Found fallback, header, client-side Join/Leave, community discussions | Implemented (Mock Data) |
+| `ChatPage` | `/chat` | Responsive desktop split / mobile list-detail chat interface with temporary local messages | Implemented (UI Preview) |
+| `ProfilePage` | `/profile` | User profile, activity stats, authored discussions/comments, client-side Edit Profile modal | Implemented (UI-Only) |
 | `NotFoundPage` | `*` | 404 fallback page with link back to `/dashboard` | Implemented |
+| `mockData.js` | — | Centralized datasets (`MOCK_USERS`, `MOCK_DISCUSSIONS`, `MOCK_COMMENTS`, `MOCK_COMMUNITIES`, `MOCK_CONVERSATIONS`, `MOCK_MESSAGES`, `MOCK_NOTIFICATIONS`) and lookup helpers | Implemented |
 
 ---
 

@@ -7,10 +7,10 @@
 
 ## 1. Socket.IO Architecture
 
-*To be documented once Socket.IO is integrated:*
-- Server initialization and attachment to the HTTP server
-- Client socket initialization, reconnection strategy, and connection state management
-- Authentication middleware for socket connections
+### 1.1 Frontend Chat UI Preview (Phase 2)
+- `ChatPage` (`/chat`), `ConversationList`, and `ChatWindow` implement a responsive 1-on-1 messaging interface using `MOCK_CONVERSATIONS` and `MOCK_MESSAGES`.
+- Features implemented as **local UI-only**: conversation search, active conversation switching, unread badge clearing, mock online/offline indicators, empty-message validation, and temporary local message appending.
+- **Socket.IO Server/Client Integration, Persistence, Real Presence & Read Receipts:** *Reserved for Phase 8.*
 
 ---
 

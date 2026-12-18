@@ -17,11 +17,15 @@
 
 ## 2. Authentication Flows
 
-### 2.1 Registration Flow
-*Pending implementation.*
+### 2.1 Frontend UI-Only Validation (Phase 2)
+- `LoginPage` (`/login`) and `RegisterPage` (`/register`) implement client-side form validation (required fields, email format check, minimum 8-character password, password confirmation matching, and show/hide password toggle).
+- Submissions display a UI-only validation notice; **no authentication requests, JWT tokens, or user sessions are created yet** (reserved for Phase 5).
 
-### 2.2 Login Flow
-*Pending implementation.*
+### 2.2 Registration Flow
+*Backend registration pending Phase 5.*
+
+### 2.3 Login Flow
+*Backend login pending Phase 5.*
 
 ### 2.3 Logout & Session Invalidation Flow
 *Pending implementation.*

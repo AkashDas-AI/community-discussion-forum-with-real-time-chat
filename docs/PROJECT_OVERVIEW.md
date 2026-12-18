@@ -40,7 +40,7 @@ This folder (`docs/`) is the single source of truth for all technical documentat
 | Phase | Focus Area | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | Phase 1 — Project Setup | Repository, folder structure, dependencies, environment config | Completed | Vite + React + Tailwind v4 client, Express ESM server, health check, `.gitignore`, root config |
-| Phase 2 — Frontend Creation | React Router, reusable components, pages, responsive design | Pending | — |
+| Phase 2 — Frontend Creation | React Router, reusable components, pages, responsive design | Completed | Design system, 14 common UI primitives, layouts, all 10 pages, and centralized mock data (`mockData.js`) |
 | Phase 3 — Backend Setup | Express routes, controllers, middleware, centralized error handling | Pending | — |
 | Phase 4 — MongoDB Connection | MongoDB Atlas, Mongoose schemas, models, indexes, seed data | Pending | — |
 | Phase 5 — Authentication | Registration, login, bcryptjs, JWT, protected routes, RBAC | Pending | — |

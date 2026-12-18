@@ -7,18 +7,17 @@
 
 ## 1. Discussion System
 
-*To be documented as discussion features are implemented:*
-- **Creation:** Input validation, sanitization, category/tag assignment, initial persistence
-- **Retrieval & Filtering:** Pagination, sorting, search, category filtering
-- **Editing:** Ownership verification, partial/full update logic, edited timestamps
-- **Deletion:** Soft vs. hard delete behavior, cascading cleanup of associated comments/notifications
+### 1.1 Frontend UI & Mock Interactions (Phase 2)
+- **Feed (`/discussions`):** Renders `DiscussionCard` items from `MOCK_DISCUSSIONS` (`client/src/data/mockData.js`) with client-side search, category filtering, sorting (`newest`, `oldest`, `popular`), load-more pagination (`PAGE_SIZE = 4`), and client-side like toggles.
+- **Composer (`/discussions/create`):** Validates title (10–120 chars), category, content (20–2000 chars), and optional comma-separated tags, rendering a **local UI preview only** (not persisted).
+- **Detail View (`/discussions/:id`):** Looks up the mock discussion by route ID (with Not Found fallback), supports client-side like toggling, and lists related discussions.
+- **Backend Persistence (Creation, Editing, Deletion):** *Reserved for Phase 6.*
 
 ---
 
 ## 2. Comment and Reply System
 
-*To be documented as comment and reply features are implemented:*
-- **Top-Level Comments:** Creation, validation, linking to parent discussion
-- **Nested Replies:** Threading model (parent reference / depth limits), retrieval structure
-- **Editing & Deletion:** Author/moderator authorization, orphan/placeholder handling for deleted parent comments
-- **Real-Time Updates (if applicable):** Live comment/reply broadcast events
+### 2.1 Frontend UI & Mock Interactions (Phase 2)
+- `CommentItem` (`client/src/components/comments/CommentItem.jsx`) renders top-level comments and nested replies from `MOCK_COMMENTS`.
+- `DiscussionDetailPage` includes a local-only comment composer with empty-submission validation that appends temporary comments to component state.
+- **Backend Persistence, Editing, Deletion & Reactions:** *Reserved for Phase 7.*
