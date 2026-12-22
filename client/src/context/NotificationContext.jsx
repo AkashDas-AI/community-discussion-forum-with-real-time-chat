@@ -40,6 +40,11 @@ export function NotificationProvider({ children }) {
 
   const requestSeqRef = useRef(0);
   const activeUserIdRef = useRef(null);
+  const notificationsRef = useRef([]);
+
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   useEffect(() => {
     activeUserIdRef.current = isAuthenticated ? currentUserId : null;
@@ -136,30 +141,37 @@ export function NotificationProvider({ children }) {
 
     const handleNewNotification = (incoming) => {
       if (!incoming?.id) return;
-      setNotifications((prev) => {
-        const exists = prev.some((item) => String(item.id) === String(incoming.id));
-        if (!exists && !incoming.isRead) {
-          setUnreadCount((count) => reconcileUnreadCount(count, 1));
-        }
-        return mergeNotification(prev, incoming);
-      });
+      const alreadyExists = notificationsRef.current.some(
+        (item) => String(item.id) === String(incoming.id)
+      );
+      const next = mergeNotification(notificationsRef.current, incoming);
+      notificationsRef.current = next;
+      setNotifications(next);
+      if (!alreadyExists && !incoming.isRead) {
+        setUnreadCount((count) => reconcileUnreadCount(count, 1));
+      }
     };
 
     const handleNotificationRead = (payload) => {
       if (!payload?.notificationId) return;
-      setNotifications((prev) => {
-        const { notifications: next, wasUnread } = applyNotificationRead(prev, payload);
-        if (wasUnread) {
-          setUnreadCount((count) => reconcileUnreadCount(count, -1));
-        }
-        return next;
-      });
+      const { notifications: next, wasUnread } = applyNotificationRead(
+        notificationsRef.current,
+        payload
+      );
+      notificationsRef.current = next;
+      setNotifications(next);
+      if (wasUnread) {
+        setUnreadCount((count) => reconcileUnreadCount(count, -1));
+      }
     };
 
     const handleAllRead = (payload) => {
-      setNotifications((prev) =>
-        applyAllNotificationsRead(prev, payload?.readAt || new Date().toISOString())
+      const next = applyAllNotificationsRead(
+        notificationsRef.current,
+        payload?.readAt || new Date().toISOString()
       );
+      notificationsRef.current = next;
+      setNotifications(next);
       setUnreadCount(0);
     };
 
