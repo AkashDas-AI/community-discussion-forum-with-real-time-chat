@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
-import { Session, User } from '../models/index.js';
+import { AuthToken, Session, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { comparePassword, hashPassword } from '../utils/password.js';
 import {
@@ -12,6 +12,38 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from '../utils/tokens.js';
+import {
+  isEmailConfigured,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './email.service.js';
+
+const GENERIC_RESEND_MESSAGE =
+  'If an unverified account exists for that email, a verification link has been sent.';
+const GENERIC_FORGOT_PASSWORD_MESSAGE =
+  'If an account exists for that email, a password reset link has been sent.';
+
+async function issueAuthToken({ userId, type, expiresIn, fallbackMs }) {
+  const now = new Date();
+  // Invalidate older unused tokens of the same type for this user
+  await AuthToken.updateMany(
+    { user: userId, type, consumedAt: null },
+    { $set: { consumedAt: now } }
+  );
+
+  const rawToken = generateRandomToken(32);
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + parseDurationToMs(expiresIn, fallbackMs));
+
+  await AuthToken.create({
+    user: userId,
+    type,
+    tokenHash,
+    expiresAt,
+  });
+
+  return rawToken;
+}
 
 function getRefreshExpiresAt() {
   const ms = parseDurationToMs(env.auth.refreshExpiresIn, 7 * 24 * 60 * 60 * 1000);
@@ -43,8 +75,34 @@ export async function registerUser({ fullName, username, email, password }) {
       username: normalizedUsername,
       email: normalizedEmail,
       passwordHash,
+      emailVerified: false,
+      emailVerifiedAt: null,
     });
-    return sanitizeUser(user);
+
+    let verificationEmailSent = false;
+    if (isEmailConfigured()) {
+      try {
+        const rawToken = await issueAuthToken({
+          userId: user._id,
+          type: 'email_verification',
+          expiresIn: env.auth.emailVerificationExpiresIn,
+          fallbackMs: 24 * 60 * 60 * 1000,
+        });
+        await sendVerificationEmail({
+          to: user.email,
+          fullName: user.fullName,
+          token: rawToken,
+        });
+        verificationEmailSent = true;
+      } catch {
+        verificationEmailSent = false;
+      }
+    }
+
+    return {
+      user: sanitizeUser(user),
+      verificationEmailSent,
+    };
   } catch (err) {
     if (err?.code === 11000) {
       const key = Object.keys(err.keyPattern || {})[0];
@@ -243,4 +301,163 @@ export async function getCurrentUser(userId) {
     throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
   }
   return sanitizeUser(user);
+}
+
+export async function verifyEmailToken(rawToken) {
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+
+  const tokenDoc = await AuthToken.findOneAndUpdate(
+    {
+      tokenHash,
+      type: 'email_verification',
+      consumedAt: null,
+      expiresAt: { $gt: now },
+    },
+    { $set: { consumedAt: now } },
+    { returnDocument: 'after' }
+  );
+
+  if (!tokenDoc) {
+    throw new AppError(
+      'Verification link is invalid or has expired.',
+      400,
+      'INVALID_VERIFICATION_TOKEN'
+    );
+  }
+
+  const user = await User.findByIdAndUpdate(
+    tokenDoc.user,
+    {
+      $set: {
+        emailVerified: true,
+        emailVerifiedAt: now,
+      },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!user) {
+    throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
+  }
+
+  await AuthToken.updateMany(
+    { user: user._id, type: 'email_verification', consumedAt: null },
+    { $set: { consumedAt: now } }
+  );
+
+  return sanitizeUser(user);
+}
+
+export async function resendVerificationEmail(email) {
+  if (!isEmailConfigured()) {
+    throw new AppError(
+      'Email delivery service is not configured.',
+      503,
+      'EMAIL_SERVICE_UNAVAILABLE'
+    );
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (!user || user.emailVerified) {
+    return { message: GENERIC_RESEND_MESSAGE };
+  }
+
+  const rawToken = await issueAuthToken({
+    userId: user._id,
+    type: 'email_verification',
+    expiresIn: env.auth.emailVerificationExpiresIn,
+    fallbackMs: 24 * 60 * 60 * 1000,
+  });
+
+  await sendVerificationEmail({
+    to: user.email,
+    fullName: user.fullName,
+    token: rawToken,
+  });
+
+  return { message: GENERIC_RESEND_MESSAGE };
+}
+
+export async function requestPasswordReset(email) {
+  if (!isEmailConfigured()) {
+    throw new AppError(
+      'Email delivery service is not configured.',
+      503,
+      'EMAIL_SERVICE_UNAVAILABLE'
+    );
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (!user) {
+    return { message: GENERIC_FORGOT_PASSWORD_MESSAGE };
+  }
+
+  const rawToken = await issueAuthToken({
+    userId: user._id,
+    type: 'password_reset',
+    expiresIn: env.auth.passwordResetExpiresIn,
+    fallbackMs: 30 * 60 * 1000,
+  });
+
+  await sendPasswordResetEmail({
+    to: user.email,
+    fullName: user.fullName,
+    token: rawToken,
+  });
+
+  return { message: GENERIC_FORGOT_PASSWORD_MESSAGE };
+}
+
+export async function resetPasswordWithToken({ token, password }) {
+  const tokenHash = hashToken(token);
+  const now = new Date();
+
+  const tokenDoc = await AuthToken.findOneAndUpdate(
+    {
+      tokenHash,
+      type: 'password_reset',
+      consumedAt: null,
+      expiresAt: { $gt: now },
+    },
+    { $set: { consumedAt: now } },
+    { returnDocument: 'after' }
+  );
+
+  if (!tokenDoc) {
+    throw new AppError(
+      'Password reset link is invalid or has expired.',
+      400,
+      'INVALID_RESET_TOKEN'
+    );
+  }
+
+  const passwordHash = await hashPassword(password);
+  const user = await User.findByIdAndUpdate(
+    tokenDoc.user,
+    { $set: { passwordHash } },
+    { returnDocument: 'after' }
+  );
+
+  if (!user) {
+    throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
+  }
+
+  // Invalidate any remaining reset tokens and revoke ALL active sessions
+  await Promise.all([
+    AuthToken.updateMany(
+      { user: user._id, type: 'password_reset', consumedAt: null },
+      { $set: { consumedAt: now } }
+    ),
+    Session.updateMany(
+      { user: user._id, isRevoked: false },
+      { $set: { isRevoked: true, revokedAt: now } }
+    ),
+  ]);
+
+  return { message: 'Password has been reset successfully. Please sign in again.' };
 }

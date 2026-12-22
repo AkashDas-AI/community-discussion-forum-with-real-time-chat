@@ -77,3 +77,30 @@ export const loginSchema = z.object({
       'Password cannot exceed 72 bytes'
     ),
 });
+
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(16, 'Verification token is required').max(256),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, 'Email cannot exceed 254 characters')
+    .email('Please provide a valid email address'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, 'Email cannot exceed 254 characters')
+    .email('Please provide a valid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(16, 'Reset token is required').max(256),
+  password: passwordSchema,
+});

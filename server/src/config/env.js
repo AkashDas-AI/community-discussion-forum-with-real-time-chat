@@ -88,6 +88,21 @@ const envSchema = z
         .optional()
     ),
     COOKIE_DOMAIN: z.preprocess(emptyToUndefined, z.string().trim().optional()),
+    // Email Verification & Password Recovery (Phase 5 Task 2 — optional SMTP in dev)
+    EMAIL_VERIFICATION_EXPIRES_IN: z.string().trim().min(1).default('24h'),
+    PASSWORD_RESET_EXPIRES_IN: z.string().trim().min(1).default('30m'),
+    SMTP_HOST: z.preprocess(emptyToUndefined, z.string().trim().optional()),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z.preprocess(
+      emptyToUndefined,
+      z
+        .enum(['true', 'false'])
+        .transform((val) => val === 'true')
+        .default(false)
+    ),
+    SMTP_USER: z.preprocess(emptyToUndefined, z.string().trim().optional()),
+    SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().optional()),
+    SMTP_FROM: z.preprocess(emptyToUndefined, z.string().trim().optional()),
   })
   .superRefine((data, ctx) => {
     const effectiveCookieSecure =
@@ -174,5 +189,15 @@ export const env = {
     cookieSameSite: data.COOKIE_SAME_SITE,
     cookieSecure,
     cookieDomain: data.COOKIE_DOMAIN || undefined,
+    emailVerificationExpiresIn: data.EMAIL_VERIFICATION_EXPIRES_IN,
+    passwordResetExpiresIn: data.PASSWORD_RESET_EXPIRES_IN,
+  },
+  email: {
+    host: data.SMTP_HOST || '',
+    port: data.SMTP_PORT,
+    secure: data.SMTP_SECURE,
+    user: data.SMTP_USER || '',
+    password: data.SMTP_PASSWORD || '',
+    from: data.SMTP_FROM || '',
   },
 };
