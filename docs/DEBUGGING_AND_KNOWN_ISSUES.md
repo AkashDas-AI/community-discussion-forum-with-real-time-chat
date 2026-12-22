@@ -1,6 +1,6 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 8 Closure Review Complete; Manual Verification Pending)
+> **Document Status:** Active (Phase 8 Manual Verification Recorded — Ready for Project-Owner Approval)
 > **Last Updated:** 2026-12-22
 
 ---

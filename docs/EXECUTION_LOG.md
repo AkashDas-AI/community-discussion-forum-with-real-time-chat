@@ -401,3 +401,11 @@
   - Added regression assertions in `server/tests/chat.test.js` covering legacy messages with missing `isDeleted`, `isDeleted: false`, `isDeleted: true`, non-owner rejection, and `createdAt` preservation.
   - Verified syntax check, **85/85** backend tests (36 suites, `7.77s`), **27/27** frontend tests (5 suites, `299ms`), Vite build (`190 modules`, `3.67s`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8: Manual Verification Results & Final Closure Documentation
+- **Phase:** Phase 8 — Ready for Project-Owner Approval
+- **Actions Performed:**
+  - Recorded all 14 project-owner-reported manual browser verification checks as **Passed** in `TESTING_REPORTS.md` and `REALTIME_CHAT_AND_MESSAGING.md`: socket connection/auth, New Chat discovery & initiation, sending & refresh persistence, disconnect/reconnection, desktop/mobile responsive layout, editing + `Edited` indicator + live sync + refresh persistence, soft deletion + confirmation modal + live sync + refresh persistence + no original-content exposure + conversation-list placeholder, unverified read access & disabled composer/New Chat with notice, and zero app-related console errors during final responsive verification.
+  - Explicitly documented as **Not Manually Tested**: immediate chat permission unlock after completing email verification (one real verified account and one unverified test account without a verified Gmail account; covered by automated tests for verification enforcement and live `emailVerified` check).
+  - Retained known limitations `P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, and `P8-05` in `DEBUGGING_AND_KNOWN_ISSUES.md` without marking them resolved.
+- **Push Status:** Not pushed (no Git remote configured).

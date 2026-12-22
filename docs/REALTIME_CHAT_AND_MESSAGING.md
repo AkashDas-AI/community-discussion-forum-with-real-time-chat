@@ -1,6 +1,6 @@
 # Real-Time Chat and Messaging
 
-> **Document Status:** Active (Phase 8 Closure Review Complete; Manual Verification Pending)
+> **Document Status:** Active (Phase 8 Manual Verification Recorded — Ready for Project-Owner Approval)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -62,3 +62,11 @@
 - **Message Editing & Soft Deletion:** Senders can edit (`PATCH .../messages/:messageId` / `message:edit`) or soft-delete (`DELETE .../messages/:messageId` / `message:delete`) only their own active messages. Editing preserves `createdAt`, sets `editedAt`, and blocks deleted messages (`400 MESSAGE_DELETED`). Soft deletion sets `isDeleted: true`, `deletedAt`, and overwrites `content` in MongoDB with `'This message was deleted'`; `serializeMessage` independently redacts deleted messages (`content`, `editedAt: null`, `clientMessageId: null`) so original text is never exposed via REST history, conversation previews, or Socket.IO broadcasts.
 - **Email-Verification Permissions:** Unverified users may open `/chat`, view existing conversations, read message history, and search members (`GET /api/v1/users`), but are blocked from initiating conversations, sending, editing, or deleting messages. `assertVerifiedActiveUser` checks live `User.emailVerified` in MongoDB at operation time so newly verified users gain full chat access immediately without re-login.
 - **REST Integration:** `/api/v1/conversations`, `/api/v1/conversations/:conversationKey`, `/api/v1/conversations/:conversationKey/messages`, and `PATCH`/`DELETE /api/v1/conversations/:conversationKey/messages/:messageId` share `server/src/services/chat.service.js`.
+
+---
+
+## 4. Verification Summary (Automated vs. Manual)
+
+- **Automated Verification:** **85/85** backend tests (36 suites), **27/27** frontend tests (5 suites), Vite build (`190 modules`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
+- **Manual Browser Verification (Project-Owner Reported — Passed):** 14/14 performed checks passed (socket auth, New Chat discovery/initiation, sending & refresh persistence, disconnect/reconnect, desktop/mobile responsive layout, editing + `Edited` indicator + live sync + refresh persistence, soft deletion + confirmation modal + live sync + refresh persistence + no original-content leak + conversation-list placeholder, unverified read access + disabled composer/New Chat + verification banner, and zero app console errors).
+- **Explicitly Untested Manually:** Immediate chat permission unlock immediately after completing email verification (only one verified account and one unverified test account without a real verified Gmail address were available; covered by automated tests of `assertVerifiedActiveUser`).
