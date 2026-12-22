@@ -6,10 +6,12 @@ import {
   EmptyState,
   ErrorState,
   LoadingIndicator,
+  Modal,
 } from '../common/index.js';
 import { formatTime } from '../../data/mockData.js';
 import { cn } from '../../utils/cn.js';
 import {
+  DELETED_MESSAGE_PLACEHOLDER,
   MESSAGE_CONTENT_MAX,
   TYPING_STOP_DELAY_MS,
   getMessageStatusLabel,
@@ -26,6 +28,7 @@ const CONNECTION_BADGES = {
 export default function ChatWindow({
   conversation,
   currentUserId,
+  isEmailVerified = true,
   messages = [],
   isLoadingMessages = false,
   isLoadingMore = false,
@@ -36,6 +39,8 @@ export default function ChatWindow({
   onLoadMore,
   onRetryLoad,
   onSendMessage,
+  onEditMessage,
+  onDeleteMessage,
   onRetryMessage,
   onTypingStart,
   onTypingStop,
@@ -43,6 +48,15 @@ export default function ChatWindow({
 }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const [editingMsgId, setEditingMsgId] = useState(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [editError, setEditError] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
   const endRef = useRef(null);
@@ -52,6 +66,11 @@ export default function ChatWindow({
   useEffect(() => {
     setDraft('');
     setError('');
+    setEditingMsgId(null);
+    setEditDraft('');
+    setEditError('');
+    setDeleteTarget(null);
+    setDeleteError('');
     if (typingTimerRef.current) {
       clearTimeout(typingTimerRef.current);
       typingTimerRef.current = null;
@@ -127,8 +146,12 @@ export default function ChatWindow({
     }, TYPING_STOP_DELAY_MS);
   };
 
+  const canSend =
+    isEmailVerified && connectionStatus === 'connected' && Boolean(peer.id);
+
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!canSend) return;
     const validation = validateMessageContent(draft);
     if (!validation.isValid) {
       setError(validation.error);
@@ -140,7 +163,55 @@ export default function ChatWindow({
     setDraft('');
   };
 
-  const canSend = connectionStatus === 'connected' && Boolean(peer.id);
+  const handleStartEdit = (msg) => {
+    setEditingMsgId(msg.id);
+    setEditDraft(msg.content || '');
+    setEditError('');
+  };
+
+  const handleSaveEdit = async (event, msgId) => {
+    event.preventDefault();
+    if (isSavingEdit || !onEditMessage) return;
+
+    const validation = validateMessageContent(editDraft);
+    if (!validation.isValid) {
+      setEditError(validation.error);
+      return;
+    }
+
+    setEditError('');
+    setIsSavingEdit(true);
+    try {
+      const result = await onEditMessage(conversationKey, msgId, validation.content);
+      if (result?.ok) {
+        setEditingMsgId(null);
+        setEditDraft('');
+      } else {
+        setEditError(result?.error || 'Unable to edit message.');
+      }
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (isDeleting || !deleteTarget || !onDeleteMessage) return;
+    setDeleteError('');
+    setIsDeleting(true);
+    try {
+      const result = await onDeleteMessage(conversationKey, deleteTarget.id);
+      if (result?.ok) {
+        setDeleteTarget(null);
+        if (editingMsgId === deleteTarget.id) {
+          setEditingMsgId(null);
+        }
+      } else {
+        setDeleteError(result?.error || 'Unable to delete message.');
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="flex flex-col h-full bg-[#F8FAFC] min-w-0">
@@ -209,8 +280,16 @@ export default function ChatWindow({
         ) : (
           messages.map((msg) => {
             const isOwn = String(msg.senderId) === String(currentUserId);
+            const isDeleted = Boolean(msg.isDeleted);
             const senderName = isOwn ? 'You' : peerName;
-            const statusLabel = isOwn ? getMessageStatusLabel(msg.status) : '';
+            const statusLabel = isOwn && !isDeleted ? getMessageStatusLabel(msg.status) : '';
+            const canModify =
+              isOwn &&
+              isEmailVerified &&
+              !isDeleted &&
+              Boolean(msg.id) &&
+              msg.status !== 'pending' &&
+              msg.status !== 'failed';
 
             return (
               <div
@@ -224,25 +303,81 @@ export default function ChatWindow({
                 <div
                   className={cn(
                     'rounded-2xl px-3.5 py-2.5 text-sm space-y-1',
-                    isOwn
-                      ? msg.status === 'failed'
-                        ? 'bg-red-50 text-red-900 border border-red-200 rounded-br-xs'
-                        : 'bg-[#4F46E5] text-white rounded-br-xs'
-                      : 'bg-white text-[#0F172A] border border-[#E2E8F0] rounded-bl-xs'
+                    isDeleted
+                      ? 'bg-slate-100 text-[#64748B] border border-[#E2E8F0]'
+                      : isOwn
+                        ? msg.status === 'failed'
+                          ? 'bg-red-50 text-red-900 border border-red-200 rounded-br-xs'
+                          : 'bg-[#4F46E5] text-white rounded-br-xs'
+                        : 'bg-white text-[#0F172A] border border-[#E2E8F0] rounded-bl-xs'
                   )}
                 >
-                  <p className="whitespace-pre-line break-words">{msg.content}</p>
+                  {editingMsgId === msg.id ? (
+                    <form
+                      onSubmit={(e) => handleSaveEdit(e, msg.id)}
+                      className="space-y-2 min-w-[210px]"
+                    >
+                      <input
+                        type="text"
+                        value={editDraft}
+                        maxLength={MESSAGE_CONTENT_MAX}
+                        onChange={(e) => {
+                          setEditDraft(e.target.value);
+                          if (editError) setEditError('');
+                        }}
+                        disabled={isSavingEdit}
+                        aria-label="Edit message"
+                        className="w-full h-9 px-2.5 text-sm bg-white text-[#0F172A] border border-[#E2E8F0] rounded-lg"
+                      />
+                      {editError && (
+                        <p className="text-[11px] text-red-200">{editError}</p>
+                      )}
+                      <div className="flex justify-end gap-2 text-[11px]">
+                        <button
+                          type="button"
+                          disabled={isSavingEdit}
+                          onClick={() => {
+                            setEditingMsgId(null);
+                            setEditError('');
+                          }}
+                          className="underline text-indigo-100 hover:text-white cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSavingEdit}
+                          className="font-semibold underline text-white cursor-pointer"
+                        >
+                          {isSavingEdit ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <p
+                      className={cn(
+                        'whitespace-pre-line break-words',
+                        isDeleted && 'italic'
+                      )}
+                    >
+                      {isDeleted ? DELETED_MESSAGE_PLACEHOLDER : msg.content}
+                    </p>
+                  )}
+
                   <div
                     className={cn(
-                      'flex items-center gap-2 text-[10px]',
-                      isOwn
-                        ? msg.status === 'failed'
-                          ? 'text-red-700 justify-end'
-                          : 'text-indigo-100 justify-end'
-                        : 'text-[#64748B]'
+                      'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]',
+                      isDeleted
+                        ? 'text-[#64748B]'
+                        : isOwn
+                          ? msg.status === 'failed'
+                            ? 'text-red-700 justify-end'
+                            : 'text-indigo-100 justify-end'
+                          : 'text-[#64748B]'
                     )}
                   >
                     <span>{msg.createdAt ? formatTime(msg.createdAt) : ''}</span>
+                    {!isDeleted && msg.editedAt && <span>· Edited</span>}
                     {statusLabel && <span>· {statusLabel}</span>}
                     {isOwn && msg.status === 'failed' && (
                       <button
@@ -252,6 +387,27 @@ export default function ChatWindow({
                       >
                         Retry
                       </button>
+                    )}
+                    {canModify && editingMsgId !== msg.id && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleStartEdit(msg)}
+                          className="underline hover:text-white cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeleteTarget(msg);
+                          }}
+                          className="underline hover:text-white cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -278,11 +434,13 @@ export default function ChatWindow({
             onChange={handleDraftChange}
             disabled={!canSend}
             placeholder={
-              !peer.id
-                ? 'This user account is no longer available'
-                : connectionStatus !== 'connected'
-                  ? 'Reconnecting to chat server...'
-                  : `Message ${peerName}...`
+              !isEmailVerified
+                ? 'Verify your email to send messages'
+                : !peer.id
+                  ? 'This user account is no longer available'
+                  : connectionStatus !== 'connected'
+                    ? 'Reconnecting to chat server...'
+                    : `Message ${peerName}...`
             }
             aria-label="Message input"
             className="flex-1 min-w-0 h-10 px-3 text-sm bg-white text-[#0F172A] placeholder:text-[#64748B]/75 border border-[#E2E8F0] rounded-lg disabled:bg-slate-50 disabled:text-[#64748B]"
@@ -297,6 +455,54 @@ export default function ChatWindow({
           </p>
         )}
       </form>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!isDeleting) {
+            setDeleteTarget(null);
+            setDeleteError('');
+          }
+        }}
+        title="Delete Message"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#0F172A]">
+            Are you sure you want to delete this message? Its content will be replaced
+            with <strong>{DELETED_MESSAGE_PLACEHOLDER}</strong> for both participants.
+          </p>
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isDeleting}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteError('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              loading={isDeleting}
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

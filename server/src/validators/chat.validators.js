@@ -31,6 +31,34 @@ export const initiateConversationSchema = z.object({
   recipientId: objectIdSchema,
 });
 
+export const conversationMessageParamSchema = z.object({
+  conversationKey: conversationKeySchema,
+  messageId: objectIdSchema,
+});
+
+export const editMessageBodySchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, 'Message cannot be empty.')
+    .max(4000, 'Message cannot exceed 4000 characters.'),
+});
+
+export const socketEditMessageSchema = z.object({
+  conversationKey: conversationKeySchema,
+  messageId: objectIdSchema,
+  content: z
+    .string()
+    .trim()
+    .min(1, 'Message cannot be empty.')
+    .max(4000, 'Message cannot exceed 4000 characters.'),
+});
+
+export const socketDeleteMessageSchema = z.object({
+  conversationKey: conversationKeySchema,
+  messageId: objectIdSchema,
+});
+
 export const socketConversationSchema = z.object({
   conversationKey: conversationKeySchema,
 });

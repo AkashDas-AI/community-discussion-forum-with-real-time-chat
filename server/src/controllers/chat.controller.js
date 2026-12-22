@@ -1,10 +1,69 @@
 import {
+  deleteMessage,
+  editMessage,
   getConversationMetadata,
+  getConversationRoom,
+  getUserRoom,
   initiateConversation,
   listConversations,
   listMessages,
 } from '../services/chat.service.js';
+import { getSocketServer } from '../sockets/index.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+
+export async function editMessageHandler(req, res, next) {
+  try {
+    const { conversationKey, messageId } = req.validated?.params || req.params;
+    const { content } = req.validated?.body || req.body;
+    const message = await editMessage({
+      conversationKey,
+      messageId,
+      senderId: req.user.id,
+      content,
+    });
+
+    const io = getSocketServer();
+    if (io) {
+      io.to(getConversationRoom(conversationKey))
+        .to(getUserRoom(message.recipientId))
+        .emit('message:updated', message);
+    }
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Message updated successfully.',
+      data: { message },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deleteMessageHandler(req, res, next) {
+  try {
+    const { conversationKey, messageId } = req.validated?.params || req.params;
+    const message = await deleteMessage({
+      conversationKey,
+      messageId,
+      senderId: req.user.id,
+    });
+
+    const io = getSocketServer();
+    if (io) {
+      io.to(getConversationRoom(conversationKey))
+        .to(getUserRoom(message.recipientId))
+        .emit('message:deleted', message);
+    }
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Message deleted successfully.',
+      data: { message },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
 
 export async function startConversation(req, res, next) {
   try {

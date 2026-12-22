@@ -1,6 +1,7 @@
 export const MESSAGE_CONTENT_MAX = 4000;
 export const MESSAGES_PAGE_LIMIT = 30;
 export const TYPING_STOP_DELAY_MS = 1800;
+export const DELETED_MESSAGE_PLACEHOLDER = 'This message was deleted';
 
 const STATUS_RANK = {
   failed: -1,
@@ -229,4 +230,55 @@ export function getMessageStatusLabel(status) {
     default:
       return '';
   }
+}
+
+export function applyEditedMessage(messages = [], updatedMessage) {
+  if (!updatedMessage?.id) return messages;
+  return messages.map((msg) => {
+    if (String(msg.id) !== String(updatedMessage.id) || msg.isDeleted) {
+      return msg;
+    }
+    return {
+      ...msg,
+      content: updatedMessage.content,
+      editedAt: updatedMessage.editedAt || msg.editedAt || null,
+      updatedAt: updatedMessage.updatedAt || msg.updatedAt || null,
+      status: resolveNonRegressingStatus(msg.status, updatedMessage.status),
+    };
+  });
+}
+
+export function applyDeletedMessage(messages = [], deletedMessage) {
+  if (!deletedMessage?.id) return messages;
+  return messages.map((msg) => {
+    if (String(msg.id) !== String(deletedMessage.id)) return msg;
+    return {
+      ...msg,
+      content: DELETED_MESSAGE_PLACEHOLDER,
+      isDeleted: true,
+      deletedAt: deletedMessage.deletedAt || msg.deletedAt || null,
+      editedAt: null,
+      clientMessageId: null,
+    };
+  });
+}
+
+export function updateConversationLastMessage(conversations = [], message) {
+  if (!message?.conversationKey || !message?.id) return conversations;
+  return conversations.map((conv) => {
+    if (conv.conversationKey !== message.conversationKey) return conv;
+    if (!conv.lastMessage || String(conv.lastMessage.id) !== String(message.id)) {
+      return conv;
+    }
+    return {
+      ...conv,
+      lastMessage: {
+        ...conv.lastMessage,
+        content: message.isDeleted ? DELETED_MESSAGE_PLACEHOLDER : message.content,
+        isDeleted: Boolean(message.isDeleted),
+        deletedAt: message.isDeleted ? message.deletedAt || null : null,
+        editedAt: message.isDeleted ? null : message.editedAt || null,
+      },
+    };
+  });
 }

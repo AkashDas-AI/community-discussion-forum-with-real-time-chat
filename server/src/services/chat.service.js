@@ -5,6 +5,7 @@ import { isValidCanonicalConversationKey } from '../validators/chat.validators.j
 import { isUserOnline } from '../sockets/presence.js';
 
 const OBJECT_ID_REGEX = /^[0-9a-f]{24}$/;
+export const DELETED_MESSAGE_PLACEHOLDER = 'This message was deleted';
 const AUTHOR_POPULATE_FIELDS =
   'fullName username role headline bio avatarUrl isOnline lastSeenAt createdAt isDeleted';
 
@@ -92,6 +93,8 @@ export function serializeMessage(messageDoc) {
       ? obj.recipient._id || obj.recipient.id
       : obj.recipient;
 
+  const isDeleted = Boolean(obj.isDeleted);
+
   return {
     id: String(obj._id || obj.id),
     conversationKey: obj.conversationKey,
@@ -101,14 +104,38 @@ export function serializeMessage(messageDoc) {
       obj.sender && typeof obj.sender === 'object' && obj.sender.username
         ? safePublicUser(obj.sender)
         : undefined,
-    content: obj.content,
-    clientMessageId: obj.clientMessageId || null,
+    content: isDeleted ? DELETED_MESSAGE_PLACEHOLDER : obj.content,
+    isDeleted,
+    deletedAt: isDeleted ? obj.deletedAt || null : null,
+    editedAt: isDeleted ? null : obj.editedAt || null,
+    clientMessageId: isDeleted ? null : obj.clientMessageId || null,
     status: obj.status || (obj.readAt ? 'read' : obj.deliveredAt ? 'delivered' : 'sent'),
     deliveredAt: obj.deliveredAt || null,
     readAt: obj.readAt || null,
     createdAt: obj.createdAt || null,
     updatedAt: obj.updatedAt || null,
   };
+}
+
+export async function assertVerifiedActiveUser(userId) {
+  const user = await User.findById(userId)
+    .select('_id isActive isDeleted emailVerified')
+    .lean();
+
+  if (!user || user.isDeleted) {
+    throw new AppError('Account not found.', 401, 'ACCOUNT_NOT_FOUND');
+  }
+  if (user.isActive === false) {
+    throw new AppError('This account has been deactivated.', 401, 'ACCOUNT_INACTIVE');
+  }
+  if (!user.emailVerified) {
+    throw new AppError(
+      'Please verify your email address before starting conversations or sending messages.',
+      403,
+      'EMAIL_NOT_VERIFIED'
+    );
+  }
+  return user;
 }
 
 async function ensureActiveRecipient(recipientId) {
@@ -128,6 +155,7 @@ export async function sendMessage({
   content,
   clientMessageId,
 }) {
+  await assertVerifiedActiveUser(senderId);
   const { recipientId } = assertAuthorizedConversation(conversationKey, senderId);
   await ensureActiveRecipient(recipientId);
 
@@ -167,6 +195,98 @@ export async function sendMessage({
     }
     throw err;
   }
+}
+
+export async function editMessage({
+  conversationKey,
+  messageId,
+  senderId,
+  content,
+}) {
+  await assertVerifiedActiveUser(senderId);
+  assertAuthorizedConversation(conversationKey, senderId);
+
+  const existing = await Message.findOne({ _id: messageId, conversationKey })
+    .select('_id sender isDeleted')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+  }
+  if (String(existing.sender) !== String(senderId)) {
+    throw new AppError('Only the original sender can edit this message.', 403, 'FORBIDDEN');
+  }
+  if (existing.isDeleted) {
+    throw new AppError('Deleted messages cannot be edited.', 400, 'MESSAGE_DELETED');
+  }
+
+  const updated = await Message.findOneAndUpdate(
+    {
+      _id: messageId,
+      conversationKey,
+      sender: senderId,
+      isDeleted: false,
+    },
+    {
+      $set: {
+        content,
+        editedAt: new Date(),
+      },
+    },
+    { returnDocument: 'after', runValidators: true }
+  );
+
+  if (!updated) {
+    throw new AppError('Deleted messages cannot be edited.', 400, 'MESSAGE_DELETED');
+  }
+
+  return serializeMessage(updated);
+}
+
+export async function deleteMessage({
+  conversationKey,
+  messageId,
+  senderId,
+}) {
+  await assertVerifiedActiveUser(senderId);
+  assertAuthorizedConversation(conversationKey, senderId);
+
+  const existing = await Message.findOne({ _id: messageId, conversationKey })
+    .select('_id sender isDeleted')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+  }
+  if (String(existing.sender) !== String(senderId)) {
+    throw new AppError('Only the original sender can delete this message.', 403, 'FORBIDDEN');
+  }
+  if (existing.isDeleted) {
+    throw new AppError('Message has already been deleted.', 400, 'MESSAGE_ALREADY_DELETED');
+  }
+
+  const deleted = await Message.findOneAndUpdate(
+    {
+      _id: messageId,
+      conversationKey,
+      sender: senderId,
+      isDeleted: false,
+    },
+    {
+      $set: {
+        isDeleted: true,
+        deletedAt: new Date(),
+        content: DELETED_MESSAGE_PLACEHOLDER,
+      },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!deleted) {
+    throw new AppError('Message has already been deleted.', 400, 'MESSAGE_ALREADY_DELETED');
+  }
+
+  return serializeMessage(deleted);
 }
 
 export async function markMessageDelivered({ conversationKey, messageId, recipientId }) {

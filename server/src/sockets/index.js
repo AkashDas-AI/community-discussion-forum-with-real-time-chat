@@ -3,6 +3,8 @@ import { corsOptions } from '../config/cors.js';
 import { env } from '../config/env.js';
 import {
   assertAuthorizedConversation,
+  deleteMessage,
+  editMessage,
   getConversationRoom,
   getUserRoom,
   markMessageDelivered,
@@ -11,7 +13,9 @@ import {
 } from '../services/chat.service.js';
 import {
   socketConversationSchema,
+  socketDeleteMessageSchema,
   socketDeliveredSchema,
+  socketEditMessageSchema,
   socketMarkReadSchema,
   socketSendMessageSchema,
 } from '../validators/chat.validators.js';
@@ -329,6 +333,55 @@ export function initSocketServer(httpServer) {
         return safeAck(ack, { ok: true, data: receipt });
       } catch (err) {
         return emitError(formatSocketError(err, 'Unable to mark messages as read.'), ack);
+      }
+    });
+
+    socket.on('message:edit', async (payload, ack) => {
+      if (!guardRateLimit(ack)) return;
+      const validated = validateSocketPayload(socketEditMessageSchema, payload);
+      if (!validated.ok) {
+        return emitError(validated.error, ack);
+      }
+
+      try {
+        const message = await editMessage({
+          conversationKey: validated.data.conversationKey,
+          messageId: validated.data.messageId,
+          senderId: userId,
+          content: validated.data.content,
+        });
+
+        io.to(getConversationRoom(message.conversationKey))
+          .to(getUserRoom(message.recipientId))
+          .emit('message:updated', message);
+
+        return safeAck(ack, { ok: true, data: { message } });
+      } catch (err) {
+        return emitError(formatSocketError(err, 'Unable to edit message.'), ack);
+      }
+    });
+
+    socket.on('message:delete', async (payload, ack) => {
+      if (!guardRateLimit(ack)) return;
+      const validated = validateSocketPayload(socketDeleteMessageSchema, payload);
+      if (!validated.ok) {
+        return emitError(validated.error, ack);
+      }
+
+      try {
+        const message = await deleteMessage({
+          conversationKey: validated.data.conversationKey,
+          messageId: validated.data.messageId,
+          senderId: userId,
+        });
+
+        io.to(getConversationRoom(message.conversationKey))
+          .to(getUserRoom(message.recipientId))
+          .emit('message:deleted', message);
+
+        return safeAck(ack, { ok: true, data: { message } });
+      } catch (err) {
+        return emitError(formatSocketError(err, 'Unable to delete message.'), ack);
       }
     });
 

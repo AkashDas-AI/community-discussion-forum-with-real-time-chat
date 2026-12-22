@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, PageHeader } from '../../components/common/index.js';
 import ChatWindow from '../../components/chat/ChatWindow.jsx';
 import ConversationList from '../../components/chat/ConversationList.jsx';
@@ -16,12 +17,15 @@ import {
 } from '../../sockets/socketClient.js';
 import {
   MESSAGES_PAGE_LIMIT,
+  applyDeletedMessage,
   applyDeliveryReceipt,
+  applyEditedMessage,
   applyReadReceipt,
   clearConversationUnread,
   generateClientMessageId,
   mergeMessage,
   mergeMessageHistory,
+  updateConversationLastMessage,
   updateConversationPresence,
   updateConversationWithMessage,
   upsertConversation,
@@ -30,6 +34,7 @@ import {
 export default function ChatPage() {
   const { user, isAuthenticated } = useAuth();
   const currentUserId = user?.id || null;
+  const isEmailVerified = Boolean(user?.emailVerified);
 
   const [conversations, setConversations] = useState([]);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
@@ -234,6 +239,30 @@ export default function ChatPage() {
       setConversations((prev) => updateConversationPresence(prev, presence));
     };
 
+    const handleMessageUpdated = (message) => {
+      if (!message?.conversationKey) return;
+      setMessagesByConv((prev) => ({
+        ...prev,
+        [message.conversationKey]: applyEditedMessage(
+          prev[message.conversationKey] || [],
+          message
+        ),
+      }));
+      setConversations((prev) => updateConversationLastMessage(prev, message));
+    };
+
+    const handleMessageDeleted = (message) => {
+      if (!message?.conversationKey) return;
+      setMessagesByConv((prev) => ({
+        ...prev,
+        [message.conversationKey]: applyDeletedMessage(
+          prev[message.conversationKey] || [],
+          message
+        ),
+      }));
+      setConversations((prev) => updateConversationLastMessage(prev, message));
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('reconnect_attempt', handleReconnectAttempt);
@@ -241,6 +270,8 @@ export default function ChatPage() {
     socket.on('chat:error', handleChatError);
     socket.on('message:new', handleNewMessage);
     socket.on('message:ack', handleMessageAck);
+    socket.on('message:updated', handleMessageUpdated);
+    socket.on('message:deleted', handleMessageDeleted);
     socket.on('message:receipt', handleDeliveryReceipt);
     socket.on('message:read_receipt', handleReadReceipt);
     socket.on('typing:start', handleTypingStart);
@@ -462,7 +493,7 @@ export default function ChatPage() {
   }, []);
 
   const handleStartConversation = useCallback(async (member) => {
-    if (!member?.id || isStartingChat) return;
+    if (!member?.id || isStartingChat || !isEmailVerified) return;
     setStartChatError('');
     setIsStartingChat(true);
     try {
@@ -481,7 +512,57 @@ export default function ChatPage() {
     } finally {
       setIsStartingChat(false);
     }
-  }, [isStartingChat]);
+  }, [isStartingChat, isEmailVerified]);
+
+  const handleEditMessage = useCallback(
+    (conversationKey, messageId, content) =>
+      new Promise((resolve) => {
+        const socket = socketRef.current;
+        if (!socket?.connected) {
+          resolve({ ok: false, error: 'You are disconnected from chat. Please try again.' });
+          return;
+        }
+        socket.emit('message:edit', { conversationKey, messageId, content }, (ack) => {
+          if (ack?.ok && ack?.data?.message) {
+            const updated = ack.data.message;
+            setMessagesByConv((prev) => ({
+              ...prev,
+              [conversationKey]: applyEditedMessage(prev[conversationKey] || [], updated),
+            }));
+            setConversations((prev) => updateConversationLastMessage(prev, updated));
+            resolve({ ok: true });
+          } else {
+            resolve({ ok: false, error: ack?.error?.message || 'Unable to edit message.' });
+          }
+        });
+      }),
+    []
+  );
+
+  const handleDeleteMessage = useCallback(
+    (conversationKey, messageId) =>
+      new Promise((resolve) => {
+        const socket = socketRef.current;
+        if (!socket?.connected) {
+          resolve({ ok: false, error: 'You are disconnected from chat. Please try again.' });
+          return;
+        }
+        socket.emit('message:delete', { conversationKey, messageId }, (ack) => {
+          if (ack?.ok && ack?.data?.message) {
+            const deleted = ack.data.message;
+            setMessagesByConv((prev) => ({
+              ...prev,
+              [conversationKey]: applyDeletedMessage(prev[conversationKey] || [], deleted),
+            }));
+            setConversations((prev) => updateConversationLastMessage(prev, deleted));
+            resolve({ ok: true });
+          } else {
+            resolve({ ok: false, error: ack?.error?.message || 'Unable to delete message.' });
+          }
+        });
+      }),
+    []
+  );
 
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -507,6 +588,24 @@ export default function ChatPage() {
         description="Real-time 1-on-1 conversations powered by Socket.IO."
       />
 
+      {!isEmailVerified && isAuthenticated && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+        >
+          <span>
+            You can view existing conversations and search members, but you must verify
+            your email address before starting conversations or sending messages.
+          </span>
+          <Link
+            to="/verify-email"
+            className="font-semibold text-[#4F46E5] hover:underline whitespace-nowrap"
+          >
+            Verify Email →
+          </Link>
+        </div>
+      )}
+
       {socketNotice && (
         <div
           role="alert"
@@ -531,8 +630,10 @@ export default function ChatPage() {
             searchQuery={searchQuery}
             isLoading={isLoadingConversations}
             error={conversationsError}
+            canInitiate={isEmailVerified}
             onRetry={() => setConvReloadTick((t) => t + 1)}
             onNewChat={() => {
+              if (!isEmailVerified) return;
               setStartChatError('');
               setIsNewChatOpen(true);
             }}
@@ -553,6 +654,7 @@ export default function ChatPage() {
           <ChatWindow
             conversation={activeConversation}
             currentUserId={currentUserId}
+            isEmailVerified={isEmailVerified}
             messages={
               activeConversation
                 ? messagesByConv[activeConversation.conversationKey] || []
@@ -569,6 +671,8 @@ export default function ChatPage() {
             onLoadMore={handleLoadMoreMessages}
             onRetryLoad={() => setMsgReloadTick((t) => t + 1)}
             onSendMessage={handleSendMessage}
+            onEditMessage={handleEditMessage}
+            onDeleteMessage={handleDeleteMessage}
             onRetryMessage={handleRetryMessage}
             onTypingStart={handleTypingStart}
             onTypingStop={handleTypingStop}

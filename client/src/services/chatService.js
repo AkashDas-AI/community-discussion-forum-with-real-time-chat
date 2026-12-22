@@ -53,3 +53,18 @@ export async function listMessagesRequest(
     },
   };
 }
+
+export async function editMessageRequest(conversationKey, messageId, content) {
+  const { data } = await api.patch(
+    `/conversations/${encodeURIComponent(conversationKey)}/messages/${encodeURIComponent(messageId)}`,
+    { content }
+  );
+  return data?.data?.message || null;
+}
+
+export async function deleteMessageRequest(conversationKey, messageId) {
+  const { data } = await api.delete(
+    `/conversations/${encodeURIComponent(conversationKey)}/messages/${encodeURIComponent(messageId)}`
+  );
+  return data?.data?.message || null;
+}

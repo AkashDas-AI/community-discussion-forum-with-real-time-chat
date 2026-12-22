@@ -37,6 +37,18 @@ const messageSchema = new mongoose.Schema(
       enum: MESSAGE_STATUSES,
       default: 'sent',
     },
+    editedAt: {
+      type: Date,
+      default: null,
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
     deliveredAt: {
       type: Date,
       default: null,

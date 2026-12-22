@@ -1,5 +1,6 @@
 import { Avatar, Button, ErrorState, LoadingIndicator, SearchField } from '../common/index.js';
 import { formatTime } from '../../data/mockData.js';
+import { DELETED_MESSAGE_PLACEHOLDER } from '../../utils/chatUtils.js';
 import { cn } from '../../utils/cn.js';
 
 export default function ConversationList({
@@ -8,6 +9,7 @@ export default function ConversationList({
   searchQuery,
   isLoading = false,
   error = '',
+  canInitiate = true,
   onRetry,
   onNewChat,
   onSearchChange,
@@ -23,7 +25,12 @@ export default function ConversationList({
             <span className="text-xs text-[#64748B]">{conversations.length}</span>
           </div>
           {onNewChat && (
-            <Button size="sm" variant="secondary" onClick={onNewChat}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canInitiate}
+              onClick={onNewChat}
+            >
               New Chat
             </Button>
           )}
@@ -88,8 +95,17 @@ export default function ConversationList({
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center justify-between gap-2">
-                    <p className="text-xs text-[#64748B] truncate">
-                      {lastMessage?.content || 'No messages yet'}
+                    <p
+                      className={cn(
+                        'text-xs truncate',
+                        lastMessage?.isDeleted
+                          ? 'italic text-[#64748B]/80'
+                          : 'text-[#64748B]'
+                      )}
+                    >
+                      {lastMessage?.isDeleted
+                        ? DELETED_MESSAGE_PLACEHOLDER
+                        : lastMessage?.content || 'No messages yet'}
                     </p>
                     {conv.unreadCount > 0 && (
                       <span
