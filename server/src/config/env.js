@@ -65,7 +65,7 @@ const envSchema = z
     MONGODB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
     MONGODB_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(3),
     MONGODB_RETRY_DELAY_MS: z.coerce.number().int().min(100).max(30000).default(2000),
-    // Reserved for Phase 5 (JWT)
+    // JWT & Cookie Authentication configuration (Phase 5)
     JWT_SECRET: z.preprocess(
       emptyToUndefined,
       z
@@ -73,9 +73,28 @@ const envSchema = z
         .min(32, 'JWT_SECRET must be at least 32 characters long')
         .optional()
     ),
+    JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),
+    JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
     JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+    ACCESS_COOKIE_NAME: z.string().trim().min(1).default('access_token'),
+    REFRESH_COOKIE_NAME: z.string().trim().min(1).default('refresh_token'),
+    CSRF_COOKIE_NAME: z.string().trim().min(1).default('csrf_token'),
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    COOKIE_SECURE: z.preprocess(
+      emptyToUndefined,
+      z
+        .enum(['true', 'false'])
+        .transform((val) => val === 'true')
+        .optional()
+    ),
+    COOKIE_DOMAIN: z.preprocess(emptyToUndefined, z.string().trim().optional()),
   })
   .superRefine((data, ctx) => {
+    const effectiveCookieSecure =
+      typeof data.COOKIE_SECURE === 'boolean'
+        ? data.COOKIE_SECURE
+        : data.NODE_ENV === 'production';
+
     if (data.NODE_ENV === 'production' && !data.CLIENT_URL) {
       ctx.addIssue({
         code: 'custom',
@@ -88,6 +107,20 @@ const envSchema = z
         code: 'custom',
         path: ['MONGODB_URI'],
         message: 'MONGODB_URI is required in production mode.',
+      });
+    }
+    if (data.NODE_ENV === 'production' && !data.JWT_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET is required in production mode.',
+      });
+    }
+    if (data.COOKIE_SAME_SITE === 'none' && !effectiveCookieSecure) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true when COOKIE_SAME_SITE is "none".',
       });
     }
   });
@@ -104,6 +137,10 @@ if (!parsed.success) {
 }
 
 const data = parsed.data;
+const cookieSecure =
+  typeof data.COOKIE_SECURE === 'boolean'
+    ? data.COOKIE_SECURE
+    : data.NODE_ENV === 'production';
 
 export const env = {
   nodeEnv: data.NODE_ENV,
@@ -127,4 +164,15 @@ export const env = {
   },
   jwtSecret: data.JWT_SECRET || '',
   jwtExpiresIn: data.JWT_EXPIRES_IN,
+  auth: {
+    jwtSecret: data.JWT_SECRET || '',
+    accessExpiresIn: data.JWT_ACCESS_EXPIRES_IN,
+    refreshExpiresIn: data.JWT_REFRESH_EXPIRES_IN,
+    accessCookieName: data.ACCESS_COOKIE_NAME,
+    refreshCookieName: data.REFRESH_COOKIE_NAME,
+    csrfCookieName: data.CSRF_COOKIE_NAME,
+    cookieSameSite: data.COOKIE_SAME_SITE,
+    cookieSecure,
+    cookieDomain: data.COOKIE_DOMAIN || undefined,
+  },
 };
