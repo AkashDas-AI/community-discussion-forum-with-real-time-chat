@@ -155,3 +155,13 @@
   - Fixed `dotenv.config()` path resolution in `server/src/config/env.js` and added `querySrv ECONNREFUSED` DNS fallback in `server/src/config/database.js`.
   - Verified live connection (`GET /api/v1/health/ready` → `200`, `database.isConnected: true`), created and verified all 6 collections and indexes (zero fabricated documents), verified clean `disconnectDatabase()` (`readyState: 0`), and confirmed `npm --prefix server audit` reports `0 vulnerabilities`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 (Task 1): Authentication Foundation
+- **Phase:** Phase 5 — Task 1 (Authentication Foundation)
+- **Actions Performed:**
+  - Installed `cookie-parser` (`0 vulnerabilities`), generated a 48-byte random hex `JWT_SECRET` directly into gitignored `server/.env`, and updated Zod 4 env validation + `.env.example` files.
+  - Added `Session` Mongoose model (SHA-256 hashed refresh tokens, `familyId`, TTL index) and `password.js` (bcrypt 12 rounds), `tokens.js` (JWT access/refresh, cookies, `sanitizeUser`).
+  - Implemented `auth.validators.js`, `csrf.middleware.js`, `auth.middleware.js` (`requireAuth`, `requireRole`), `auth.service.js` (atomic rotation & reuse detection), `auth.controller.js`, and `auth.routes.js` mounted at `/api/v1/auth`.
+  - Integrated frontend `api.js` (Axios with single-flight refresh queue & CSRF header), `authService.js`, `AuthContext.jsx` (`BroadcastChannel` cross-tab logout), `ProtectedRoute`/`GuestRoute`, `LoginPage`, `RegisterPage` (with `username`), and `Topbar` logout controls.
+  - Verified **11/11** automated tests (`node --test server/tests/auth.test.js`), frontend build (`144 modules`, `2.46s`), and `npm --prefix server audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

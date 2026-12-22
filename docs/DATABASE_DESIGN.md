@@ -60,6 +60,10 @@ All models use safe compilation (`mongoose.models.<Name> || mongoose.model('<Nam
 - `recipient` (`ObjectId` ref `User`, required), `actor` (`ObjectId` ref `User`, nullable), `type` (`'comment' | 'reply' | 'like' | 'message' | 'community' | 'system'`), `message` (max 300), `entityType` (`'Discussion' | 'Comment' | 'Community' | 'Message' | null`), `entityId` (`ObjectId`, nullable), `isRead`, `readAt`.
 - **Indexes:** `{ recipient: 1, isRead: 1, createdAt: -1 }`.
 
+### 3.7 `Session` (`Session.model.js` — Phase 5 Task 1)
+- `user` (`ObjectId` ref `User`, required), `familyId` (`String`, required), `refreshTokenHash` (`String`, required, unique, **`select: false`**), `expiresAt` (`Date`, required), `isRevoked` (`Boolean`, default `false`), `revokedAt` (`Date`, nullable), `lastUsedAt` (`Date`).
+- **Indexes:** unique `refreshTokenHash`, `{ user: 1, isRevoked: 1 }`, `{ familyId: 1 }`, TTL `{ expiresAt: 1 }` (`expireAfterSeconds: 0`).
+
 ---
 
 ## 4. MongoDB Atlas Setup Guide

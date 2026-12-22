@@ -11,8 +11,9 @@
 
 | Control Area | Implementation Details | Status |
 | :--- | :--- | :--- |
-| Password Storage | `bcryptjs` installed (`2.4.3`); hashing to be implemented in Phase 5 | Pending (Phase 5) |
-| Token / Session Security | `jsonwebtoken` installed (`9.0.3`); JWT auth to be implemented in Phase 5 | Pending (Phase 5) |
+| Password Storage | `bcryptjs` (`2.4.3`) with **12 salt rounds** in `password.js`; 8–72 char/byte limit, no silent truncation, `passwordHash` `select: false` | Implemented (Phase 5 Task 1) |
+| Token / Session Security | JWT access (`15m`) & refresh (`7d`) in HttpOnly cookies; SHA-256 hashed refresh tokens in `Session` model; atomic rotation & reuse detection revoking `familyId` | Implemented (Phase 5 Task 1) |
+| CSRF Protection | Double-submit cookie (`csrf_token` + `X-CSRF-Token`) compared with `crypto.timingSafeEqual` on `refresh`, `logout`, and `logout-all` | Implemented (Phase 5 Task 1) |
 | Input Validation & Sanitization | `zod` upgraded to `4.6.7`; `validate()` middleware (`server/src/middleware/validate.middleware.js`) and `common.validators.js` implemented | Implemented (Middleware Ready) |
 | Environment Validation | Zod 4 startup schema in `server/src/config/env.js` validates `NODE_ENV`, `PORT`, `CLIENT_URL` (required in production), `API_PREFIX`, `JSON_BODY_LIMIT`, and rate-limit settings | Implemented |
 | CORS Policy | `cors` (`2.8.6`) in `server/src/config/cors.js` with `env.clientUrl`, `credentials: true`, explicit methods/headers | Implemented |

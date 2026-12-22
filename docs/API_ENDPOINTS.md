@@ -24,7 +24,14 @@
 | `GET` | `/api/health` | `health.controller.js` (`getHealth`) | Backward-compatible alias for `/api/v1/health` | Implemented |
 
 ### 2.2 Authentication & User Routes
-*Pending implementation.*
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | `authRateLimiter`, `validate(registerSchema)` | Register new user account | Implemented |
+| `POST` | `/api/v1/auth/login` | `authRateLimiter`, `validate(loginSchema)` | Authenticate user and set auth + CSRF cookies | Implemented |
+| `POST` | `/api/v1/auth/refresh` | `authRateLimiter`, `requireCsrf` | Rotate refresh token & reissue cookies (reuse detection) | Implemented |
+| `POST` | `/api/v1/auth/logout` | `requireCsrf` | Revoke current session and clear cookies | Implemented |
+| `POST` | `/api/v1/auth/logout-all` | `requireAuth`, `requireCsrf` | Revoke all active sessions for current user | Implemented |
+| `GET` | `/api/v1/auth/me` | `requireAuth` | Return sanitized authenticated user | Implemented |
 
 ### 2.3 Discussion Routes
 *Pending implementation.*

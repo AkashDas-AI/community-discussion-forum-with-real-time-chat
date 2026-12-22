@@ -26,6 +26,7 @@
 | `socket.io` | `4.8.4` | Real-time WebSocket server |
 | `helmet` | `8.3.1` | HTTP security headers |
 | `express-rate-limit` | `7.5.1` | Request rate limiting |
+| `cookie-parser` | `1.4.7` | Parses HttpOnly authentication and CSRF cookies in Express (installed Phase 5 Task 1) |
 | `zod` | `4.6.7` | Schema-based environment and request validation (upgraded from `3.25.76` in Phase 3 Task 2) |
 | `nodemon` (dev) | `3.1.11` | Auto-reload development server (downgraded from `3.1.14` via `npm audit fix` to resolve `minimatch` advisory) |
 
@@ -73,5 +74,12 @@
 | `MONGODB_CONNECT_TIMEOUT_MS` | Server | No | Initial connection timeout in ms (default `10000`) |
 | `MONGODB_MAX_RETRIES` | Server | No | Bounded startup connection retries (default `3`) |
 | `MONGODB_RETRY_DELAY_MS` | Server | No | Delay between retries in ms (default `2000`) |
-| `JWT_SECRET` | Server | Phase 5+ | Secret key for signing JWTs |
-| `JWT_EXPIRES_IN` | Server | Phase 5+ | JWT expiration duration (e.g., `7d`) |
+| `JWT_SECRET` | Server | Yes (Prod / Auth) | 48-byte random hex secret in gitignored `server/.env` (min 32 chars) |
+| `JWT_ACCESS_EXPIRES_IN` | Server | No | Access token lifetime (default `15m`) |
+| `JWT_REFRESH_EXPIRES_IN` | Server | No | Refresh token lifetime (default `7d`) |
+| `ACCESS_COOKIE_NAME` / `REFRESH_COOKIE_NAME` / `CSRF_COOKIE_NAME` | Server | No | Cookie names (`access_token`, `refresh_token`, `csrf_token`) |
+| `COOKIE_SAME_SITE` | Server | No | `lax` (default), `strict`, or `none` |
+| `COOKIE_SECURE` | Server | No | Defaults to `true` in `production`; must be `true` when `COOKIE_SAME_SITE=none` |
+| `COOKIE_DOMAIN` | Server | No | Optional cookie domain |
+| `VITE_API_URL` | Client | No | Backend API base URL (default `http://localhost:5000/api/v1`) |
+| `VITE_CSRF_COOKIE_NAME` | Client | No | CSRF cookie name read by Axios (default `csrf_token`) |
