@@ -10,7 +10,8 @@
 | ID | Area | Severity | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | P1-01 | Backend Dependencies | Resolved | Previously unresolved `mongoose@8.24.15` / `mongodb@6.20.0` critical vulnerabilities and `zod@3.25.76` high vulnerability are now resolved (`zod@4.6.7`, `mongoose@9.13.6`, `mongodb@7.9.1`). `npm audit` reports `0 vulnerabilities` in both `client/` and `server/`. | Resolved |
-| P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI (`JWT_SECRET=` remains blank until Phase 5). No root `.env.example` exists. No Git remote configured yet. | Expected |
+| P5-01 | Auth & Deferred Features | Info | Email verification, password recovery, email/password change, and account deactivation/deletion (`isActive`) are deferred to subsequent Phase 5 tasks; `requireAuth` currently rejects deleted users (`ACCOUNT_NOT_FOUND`) and revoked/expired sessions (`SESSION_INVALID`). | Deferred (Phase 5+) |
+| P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---
 

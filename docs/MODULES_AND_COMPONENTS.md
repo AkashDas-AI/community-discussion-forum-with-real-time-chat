@@ -12,7 +12,11 @@
 | Environment Config | `server/src/config/env.js` | Loads `dotenv` first and exports centralized `env` settings (`port`, `nodeEnv`, `clientUrl`, `apiPrefix`, `jsonLimit`, etc.) | Implemented |
 | CORS Config | `server/src/config/cors.js` | Centralizes `corsOptions` using `env.clientUrl` with `credentials: true` | Implemented |
 | Database Config | `server/src/config/database.js` | Manages Mongoose 9 connection lifecycle, bounded retries, credential redaction, and `getDatabaseStatus()` | Implemented |
-| Mongoose Models | `server/src/models/{User,Community,Discussion,Comment,Message,Notification}.model.js` + `index.js` | Initial schemas, ObjectId refs, validation rules, `passwordHash` `select: false`, and indexes | Implemented |
+| Mongoose Models | `server/src/models/{User,Community,Discussion,Comment,Message,Notification,Session}.model.js` + `index.js` | Initial schemas, ObjectId refs, validation rules, `passwordHash`/`refreshTokenHash` `select: false`, and indexes | Implemented |
+| Auth Utilities | `server/src/utils/{password,tokens}.js` | `bcryptjs` (12 rounds), JWT sign/verify, SHA-256 refresh hashing, cookie helpers, and `sanitizeUser` | Implemented (Phase 5 Task 1) |
+| Auth Validators | `server/src/validators/auth.validators.js` | Zod 4 `registerSchema` (reserved usernames, 8–72 byte password) and `loginSchema` | Implemented (Phase 5 Task 1) |
+| Auth & CSRF Middleware | `server/src/middleware/{auth,csrf}.middleware.js` | `requireAuth` (checks active session & user), `requireRole`, and timing-safe double-submit `requireCsrf` | Implemented (Phase 5 Task 1) |
+| Auth Service / Controller / Routes | `server/src/{services,controllers,routes}/auth.*.js` | `/api/v1/auth` register, login, atomic refresh rotation & reuse detection, logout, logout-all, and `/me` | Implemented (Phase 5 Task 1) |
 | API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
 | Application Error Class | `server/src/utils/AppError.js` | Operational error class carrying `statusCode`, `code`, and optional `details` | Implemented |
 | Validation Middleware | `server/src/middleware/validate.middleware.js` | Reusable Zod 4 `safeParseAsync` middleware for `params`, `query`, and `body` | Implemented |
@@ -90,4 +94,8 @@
 
 - `client/src/utils/cn.js`: Lightweight className concatenation helper.
 - `client/src/utils/validation.js`: Shared email validation helper (`isValidEmail`) used by `LoginPage` and `RegisterPage`.
+- `client/src/services/api.js`: Centralized Axios client with `withCredentials: true`, automatic `X-CSRF-Token` header attachment, and single-flight `401` refresh queue.
+- `client/src/services/authService.js`: Typed/clean API wrappers for `/auth/{register,login,refresh,logout,logout-all,me}` and `extractApiError`.
+- `client/src/context/AuthContext.jsx`: Centralized authentication state, session restoration (`GET /auth/me`), and `BroadcastChannel` cross-tab logout sync.
+- `client/src/components/auth/{ProtectedRoute,GuestRoute}.jsx`: Route guards redirecting unauthenticated/authenticated users appropriately with loading states.
 - `client/src/index.css`: Tailwind CSS v4 `@theme` design tokens (Primary `#4F46E5`, Accent `#6366F1`, Ink `#0F172A`, Muted `#64748B`, Canvas `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Success `#16A34A`), Inter font stack, accessible focus-visible outlines, `.surface-card`, `.surface-glass`, and `.bento-grid`.
