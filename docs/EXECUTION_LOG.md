@@ -312,3 +312,12 @@
   - Reconciled docs (`API_ENDPOINTS.md`, `DISCUSSION_AND_COMMENT_SYSTEMS.md`, `DEBUGGING_AND_KNOWN_ISSUES.md` adding `P7-01`, `TESTING_REPORTS.md`, `EXECUTION_LOG.md`).
   - Re-verified syntax checks, **61/61** backend tests (`7.06s`), **20/20** frontend tests (`153ms`), Vite production build (`155 modules`, `2.33s`), and dual `npm audit` (`0 vulnerabilities` each).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 7 (Development Task): Safe Sample Comment Seeding & Count Normalization
+- **Phase:** Phase 7 — Sample Comment Seed Script
+- **Actions Performed:**
+  - Created `scripts/seed-comments.js` and added `"seed:comments"` script to root `package.json` reusing `scripts/seed-discussions.js` safeguards and existing Mongoose models.
+  - Generated **200 top-level comments + 76 one-level replies (276 docs)**: `25 + 6` for `Testing Phase 6 Discussion CRUD - Updated` (for 20-comment pagination & Load More testing) and `5 + 2` for each of the 35 seeded discussions.
+  - Implemented deterministic SHA-256 ObjectIds, non-destructive idempotency, active `Discussion.commentCount` recalculation (excluding soft-deleted comments), and `Discussion.likeCount = 0` normalization scoped strictly to targeted discussions.
+  - Added `server/tests/seedComments.test.js` (**6/6** passed); verified complete backend suite (**67/67** passed, 29 suites, `7.19s`), `--help`, and dual `npm audit` (`0 vulnerabilities` each). Not executed against live Atlas.
+- **Push Status:** Not pushed (no Git remote configured).
