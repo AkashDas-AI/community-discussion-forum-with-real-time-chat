@@ -3,18 +3,33 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './src/config/env.js';
 import { corsOptions } from './src/config/cors.js';
+import { apiRateLimiter } from './src/middleware/rateLimit.middleware.js';
+import { notFoundHandler } from './src/middleware/notFound.middleware.js';
+import { errorHandler } from './src/middleware/error.middleware.js';
 import healthRoutes from './src/routes/health.routes.js';
 import v1Routes from './src/routes/index.js';
 
 const app = express();
+
+// Trust first proxy when deployed behind a reverse proxy in production
+if (env.isProduction) {
+  app.set('trust proxy', 1);
+}
 
 app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: env.jsonLimit }));
 app.use(express.urlencoded({ extended: true, limit: env.jsonLimit }));
 
+// Apply general API rate limit to versioned API prefix
+app.use(env.apiPrefix, apiRateLimiter);
+
 // Backward-compatible health check and versioned API entry point
 app.use('/api/health', healthRoutes);
 app.use(env.apiPrefix, v1Routes);
+
+// Centralized 404 and error-handling middleware
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
