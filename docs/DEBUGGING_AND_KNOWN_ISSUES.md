@@ -19,6 +19,9 @@
 
 - **2026-12-18 (Phase 1 Verification):** Initial `Start-Process -FilePath "npm"` failed on Windows PowerShell because `npm` resolves to `npm.cmd`; resolved by invoking `node node_modules/vite/bin/vite.js` directly for the automated dev server startup probe.
 - **2026-12-18 (Phase 1 Corrective Review — Backend Audit):** `npm --prefix server audit fix` resolved 2 moderate devDependency vulnerabilities by updating `nodemon` (`3.1.14 -> 3.1.11`) and `minimatch` (`10.2.6 -> 3.1.5`).
+- **2026-12-22 (Phase 5 Post-Verification Fix — Unauthenticated `/auth/refresh` 403):**
+  - On `/register` and `/login`, `AuthContext` called `GET /api/v1/auth/me` unconditionally (twice in React `StrictMode`), receiving `401` with no cookies present. Axios's response interceptor then triggered `POST /api/v1/auth/refresh` without a `csrf_token` cookie or `X-CSRF-Token` header, which `requireCsrf` properly rejected with `403 INVALID_CSRF_TOKEN`.
+  - Fixed by adding `hasCsrfSessionCookie()` and `shouldAttemptRefresh()` in `client/src/services/api.js` (skipping refresh when no CSRF cookie exists) and skipping initial `getMeRequest()` in `AuthContext.jsx` when no session CSRF cookie is present.
 - **2026-12-22 (Phase 4 Live Atlas Setup):**
   - `dotenv.config()` previously resolved relative to `process.cwd()`, missing `server/.env` when started from repo root; fixed in `server/src/config/env.js` to resolve `path.resolve(__dirname, '../../.env')`.
   - Node.js c-ares SRV lookup failed with `querySrv ECONNREFUSED`; added a targeted `dns.setServers(['1.1.1.1', '8.8.8.8'])` fallback on `querySrv ECONNREFUSED` in `server/src/config/database.js`.

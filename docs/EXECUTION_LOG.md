@@ -207,3 +207,11 @@
   - Added `clearSession()` to `AuthContext.jsx` and replaced redundant `logout()` calls after `deactivateAccountRequest` / `deleteAccountRequest` in `AccountSecuritySection.jsx` and after `verifyEmailChangeRequest` in `VerifyEmailChangePage.jsx` to avoid unnecessary post-revocation `403` CSRF requests.
   - Verified **27/27** backend tests, frontend build (`149 modules`, `2.10s`), `0` `localStorage`/`sessionStorage` usages, and `0 vulnerabilities` in both `server/` and `client/`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 Post-Verification Fix: Refresh & CSRF Handling
+- **Phase:** Phase 5 — Post-Verification Correction
+- **Actions Performed:**
+  - Identified root cause of unauthenticated `/auth/me` `401` → `/auth/refresh` `403 INVALID_CSRF_TOKEN` on `/register` and `/login`: Axios retried `/auth/refresh` without checking for the presence of the `csrf_token` cookie, and `AuthContext` invoked `getMeRequest()` even when no session cookie existed.
+  - Added `hasCsrfSessionCookie()` and `shouldAttemptRefresh()` in `client/src/services/api.js`, and gated initial `restoreSession()` in `client/src/context/AuthContext.jsx` on `hasCsrfSessionCookie()`.
+  - Added production error-response security test in `server/tests/auth.test.js`; verified `npm --prefix client run build` (`149 modules`, `2.81s`), dual `npm audit` (`0 vulnerabilities`), and backend test suite (**28/28**).
+- **Push Status:** Not pushed (no Git remote configured).
