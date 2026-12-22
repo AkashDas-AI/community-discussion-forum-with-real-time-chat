@@ -5,6 +5,7 @@ import discussionRoutes from './discussion.routes.js';
 import chatRoutes from './chat.routes.js';
 import userRoutes from './user.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
+import notificationRoutes from './notification.routes.js';
 
 const router = Router();
 
@@ -14,9 +15,9 @@ router.use('/users', userRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/discussions', discussionRoutes);
 router.use('/conversations', chatRoutes);
+router.use('/notifications', notificationRoutes);
 
 // Reserved for upcoming phases:
 // router.use('/communities', communityRoutes);
-// router.use('/notifications', notificationRoutes);
 
 export default router;

@@ -1,6 +1,7 @@
 import { Comment, Discussion } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { sanitizePublicUser } from '../utils/tokens.js';
+import { createNotificationSafely } from './notification.service.js';
 
 const AUTHOR_POPULATE_FIELDS =
   'fullName username role headline bio avatarUrl isOnline lastSeenAt createdAt isDeleted';
@@ -95,7 +96,7 @@ async function ensureActiveDiscussion(discussionId) {
     _id: discussionId,
     isDeleted: false,
   })
-    .select('_id')
+    .select('_id author title')
     .lean();
 
   if (!discussion) {
@@ -122,7 +123,7 @@ async function incrementDiscussionCommentCount(discussionId, createdCommentId) {
 }
 
 export async function createComment({ discussionId, authorId, content }) {
-  await ensureActiveDiscussion(discussionId);
+  const discussion = await ensureActiveDiscussion(discussionId);
 
   const comment = await Comment.create({
     discussion: discussionId,
@@ -134,17 +135,32 @@ export async function createComment({ discussionId, authorId, content }) {
   await incrementDiscussionCommentCount(discussionId, comment._id);
   await comment.populate('author', AUTHOR_POPULATE_FIELDS);
 
-  return serializeComment(comment, authorId, []);
+  const serialized = serializeComment(comment, authorId, []);
+
+  if (discussion.author && String(discussion.author) !== String(authorId)) {
+    const actorLabel = serialized?.author?.fullName || serialized?.author?.username || 'Someone';
+    const targetTitle = discussion.title ? `"${discussion.title}"` : 'your discussion';
+    await createNotificationSafely({
+      recipientId: discussion.author,
+      actorId: authorId,
+      type: 'comment',
+      message: `${actorLabel} commented on ${targetTitle}`,
+      entityType: 'Discussion',
+      entityId: discussionId,
+    });
+  }
+
+  return serialized;
 }
 
 export async function createReply({ discussionId, commentId, authorId, content }) {
-  await ensureActiveDiscussion(discussionId);
+  const discussion = await ensureActiveDiscussion(discussionId);
 
   const parent = await Comment.findOne({
     _id: commentId,
     isDeleted: false,
   })
-    .select('_id discussion parentComment')
+    .select('_id discussion parentComment author')
     .lean();
 
   if (!parent) {
@@ -177,7 +193,22 @@ export async function createReply({ discussionId, commentId, authorId, content }
   await incrementDiscussionCommentCount(discussionId, reply._id);
   await reply.populate('author', AUTHOR_POPULATE_FIELDS);
 
-  return serializeComment(reply, authorId);
+  const serialized = serializeComment(reply, authorId);
+
+  if (parent.author && String(parent.author) !== String(authorId)) {
+    const actorLabel = serialized?.author?.fullName || serialized?.author?.username || 'Someone';
+    const targetTitle = discussion.title ? `"${discussion.title}"` : 'a discussion';
+    await createNotificationSafely({
+      recipientId: parent.author,
+      actorId: authorId,
+      type: 'reply',
+      message: `${actorLabel} replied to your comment in ${targetTitle}`,
+      entityType: 'Discussion',
+      entityId: discussionId,
+    });
+  }
+
+  return serialized;
 }
 
 export async function updateComment({ discussionId, commentId, user, content }) {
