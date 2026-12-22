@@ -1,7 +1,7 @@
 # API Endpoints
 
-> **Document Status:** Active (Phase 3 — Task 1: Versioned API Prefix & Health Routes)
-> **Last Updated:** 2026-12-21
+> **Document Status:** Active (Phase 6 — Discussion CRUD Integrated)
+> **Last Updated:** 2026-12-22
 
 ---
 
