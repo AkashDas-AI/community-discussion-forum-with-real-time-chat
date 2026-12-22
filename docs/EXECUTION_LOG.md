@@ -285,3 +285,12 @@
   - Implemented top-level comment creation, 1-level reply creation (blocking cross-discussion parents and depth > 1), paginated retrieval with grouped chronological replies, atomic `Discussion.commentCount` increments with concurrent-delete orphan cleanup, soft-delete exclusion, and `sanitizePublicUser` serialization.
   - Added `server/tests/comment.test.js` (**8/8** passed); verified syntax checks, complete backend test suite (**59/59** passed, 27 suites, `6.86s`), and `npm --prefix server audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 7 (Task 2): Frontend Comment & Reply Integration
+- **Phase:** Phase 7 — Task 2 (Frontend Comment & Reply Integration)
+- **Actions Performed:**
+  - Created `client/src/utils/commentUtils.js`, `client/src/services/commentService.js`, and `client/src/components/comments/CommentsSection.jsx`.
+  - Upgraded `CommentItem.jsx` to render live comments, inline 1-level reply composer (`1–2000` chars, cancel, duplicate-submit guard), and deleted-author fallbacks.
+  - Replaced Phase 6 comment placeholder inside `DiscussionDetailPage.jsx` with `CommentsSection`, updating `commentCount` locally without double-counting.
+  - Added `client/tests/commentUtils.test.js` (**6/6** passed); verified complete frontend suite (**17/17** passed, `149ms`), Vite production build (`155 modules`, `2.36s`), and dual `npm audit` (`0 vulnerabilities` each).
+- **Push Status:** Not pushed (no Git remote configured).

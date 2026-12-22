@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Avatar,
@@ -13,6 +13,7 @@ import {
   PageHeader,
   Textarea,
 } from '../../components/common/index.js';
+import CommentsSection from '../../components/comments/CommentsSection.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { formatRelativeDate } from '../../data/mockData.js';
 import {
@@ -109,6 +110,12 @@ export default function DiscussionDetailPage() {
 
   const canManage = canManageDiscussion(discussion, user);
   const isEmailVerified = Boolean(user?.emailVerified);
+
+  const handleCommentAdded = useCallback(() => {
+    setDiscussion((prev) =>
+      prev ? { ...prev, commentCount: (prev.commentCount ?? 0) + 1 } : prev
+    );
+  }, []);
 
   const openEditModal = () => {
     if (!discussion) return;
@@ -323,11 +330,11 @@ export default function DiscussionDetailPage() {
             </div>
           </Card>
 
-          <Card className="bg-[#F8FAFC] border-dashed">
-            <p className="text-xs text-[#64748B]">
-              Comments and reactions will be connected in Phase 7.
-            </p>
-          </Card>
+          <CommentsSection
+            discussionId={discussion.id}
+            commentCount={discussion.commentCount ?? 0}
+            onCommentAdded={handleCommentAdded}
+          />
         </div>
 
         <aside className="space-y-6">
