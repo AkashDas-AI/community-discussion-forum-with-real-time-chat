@@ -133,3 +133,15 @@
   - Added `server.on('error', ...)` startup error handling in `server/server.js` and raw `ZodError` handling in `server/src/middleware/error.middleware.js`.
   - Re-verified `node --check` across all `server/**/*.js` files, `npm --prefix server audit` (2 critical `mongoose`/`mongodb` only), and `/api/health`, `/api/v1/health`, and `404` responses.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 4: MongoDB Connection, Mongoose 9 Migration & Database Foundation
+- **Phase:** Phase 4 — MongoDB Connection
+- **Actions Performed:**
+  - Upgraded `mongoose` from `8.24.15` to `9.13.6` (`mongodb@7.9.1`), bringing `npm --prefix server audit` to **`0 vulnerabilities`**.
+  - Updated `server/.env.example` and created gitignored `server/.env` (with blank `MONGODB_URI=` and `JWT_SECRET=`). No root `.env.example` exists, so no root `.env` was created.
+  - Extended Zod 4 validation in `server/src/config/env.js` with MongoDB URI (required in `production`), db name, timeout, and retry settings.
+  - Implemented `server/src/config/database.js` (bounded retries, duplicate-connect guard, credential redaction, disconnect helper, ready-state reporting).
+  - Integrated MongoDB startup-before-listen and coordinated graceful shutdown in `server/server.js`, and added `/ready` readiness endpoints (`200` / `503 DATABASE_NOT_READY`) in `health.{service,controller,routes}.js`.
+  - Created 6 Mongoose 9 models (`User`, `Community`, `Discussion`, `Comment`, `Message`, `Notification`) and `index.js` under `server/src/models/`.
+  - Verified syntax, env validation, model compilation/indexes/validation, credential redaction, liveness (`200`), readiness (`503`), and clean startup abort when `MONGODB_URI` is unset. Live Atlas connection awaits user credentials.
+- **Push Status:** Not pushed (no Git remote configured).

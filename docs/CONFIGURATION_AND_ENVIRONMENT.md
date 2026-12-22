@@ -18,7 +18,7 @@
 | Package | Installed Version | Purpose |
 | :--- | :--- | :--- |
 | `express` | `4.22.3` | HTTP server and REST API framework |
-| `mongoose` | `8.24.15` | MongoDB ODM (final `8.x` release; pins `mongodb@~6.20.0`; major upgrade to `9.x` tracked as pre-Phase 4 security decision) |
+| `mongoose` | `9.13.6` | MongoDB ODM (bundled driver `mongodb@7.9.1`; migrated from `8.24.15` in Phase 4, resolving both critical audit vulnerabilities) |
 | `dotenv` | `16.6.1` | Environment variable loading |
 | `cors` | `2.8.6` | Cross-Origin Resource Sharing middleware |
 | `bcryptjs` | `2.4.3` | Password hashing |
@@ -67,6 +67,11 @@
 | `RATE_LIMIT_WINDOW_MS` | Server | No | Rate-limit window in milliseconds (default `900000` / 15 min) |
 | `RATE_LIMIT_MAX` | Server | No | Max general API requests per window per IP (default `100`) |
 | `AUTH_RATE_LIMIT_MAX` | Server | No | Max auth requests per window per IP for Phase 5 `authRateLimiter` (default `20`) |
-| `MONGODB_URI` | Server | Phase 4+ | MongoDB Atlas connection string placeholder |
+| `MONGODB_URI` | Server | Yes (Prod / Startup) | MongoDB Atlas SRV URI (must start with `mongodb://` or `mongodb+srv://`; required in `production` and to start `server.js`) |
+| `MONGODB_DB_NAME` | Server | No | Target MongoDB database name (default `community_forum`) |
+| `MONGODB_SERVER_SELECTION_TIMEOUT_MS` | Server | No | Server selection timeout in ms (default `5000`) |
+| `MONGODB_CONNECT_TIMEOUT_MS` | Server | No | Initial connection timeout in ms (default `10000`) |
+| `MONGODB_MAX_RETRIES` | Server | No | Bounded startup connection retries (default `3`) |
+| `MONGODB_RETRY_DELAY_MS` | Server | No | Delay between retries in ms (default `2000`) |
 | `JWT_SECRET` | Server | Phase 5+ | Secret key for signing JWTs |
 | `JWT_EXPIRES_IN` | Server | Phase 5+ | JWT expiration duration (e.g., `7d`) |

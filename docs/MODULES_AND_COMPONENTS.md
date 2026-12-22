@@ -11,6 +11,8 @@
 | :--- | :--- | :--- | :--- |
 | Environment Config | `server/src/config/env.js` | Loads `dotenv` first and exports centralized `env` settings (`port`, `nodeEnv`, `clientUrl`, `apiPrefix`, `jsonLimit`, etc.) | Implemented |
 | CORS Config | `server/src/config/cors.js` | Centralizes `corsOptions` using `env.clientUrl` with `credentials: true` | Implemented |
+| Database Config | `server/src/config/database.js` | Manages Mongoose 9 connection lifecycle, bounded retries, credential redaction, and `getDatabaseStatus()` | Implemented |
+| Mongoose Models | `server/src/models/{User,Community,Discussion,Comment,Message,Notification}.model.js` + `index.js` | Initial schemas, ObjectId refs, validation rules, `passwordHash` `select: false`, and indexes | Implemented |
 | API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
 | Application Error Class | `server/src/utils/AppError.js` | Operational error class carrying `statusCode`, `code`, and optional `details` | Implemented |
 | Validation Middleware | `server/src/middleware/validate.middleware.js` | Reusable Zod 4 `safeParseAsync` middleware for `params`, `query`, and `body` | Implemented |

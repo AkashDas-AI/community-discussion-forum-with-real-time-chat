@@ -9,8 +9,8 @@
 
 | ID | Area | Severity | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| P1-01 | Backend Dependencies | Critical | Remaining 2 unresolved `npm audit` vulnerabilities in `server/`: `mongoose@8.24.15` / `mongodb@6.20.0` (2 critical: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj; fix requires major upgrade to `mongoose@9.13.6`, deferred to Phase 4). High-severity `zod` vulnerability (`GHSA-mrhx-c7xc-m3w5`) was resolved in Phase 3 Task 2 by upgrading to `zod@4.6.7`. | Unresolved (Deferred to Phase 4) |
-| P1-02 | Environment & Remote | Info | No `server/.env` file created (intentionally excluded from Git); developer must copy `server/.env.example` to `server/.env` and supply MongoDB Atlas / JWT values in Phases 4–5. No Git remote configured yet. | Expected |
+| P1-01 | Backend Dependencies | Resolved | Previously unresolved `mongoose@8.24.15` / `mongodb@6.20.0` critical vulnerabilities and `zod@3.25.76` high vulnerability are now resolved (`zod@4.6.7`, `mongoose@9.13.6`, `mongodb@7.9.1`). `npm audit` reports `0 vulnerabilities` in both `client/` and `server/`. | Resolved |
+| P1-02 | Environment & Remote | Info | Local `server/.env` exists and is gitignored with blank `MONGODB_URI=` and `JWT_SECRET=`; user must supply real MongoDB Atlas URI in `server/.env` to verify live connection. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---
 

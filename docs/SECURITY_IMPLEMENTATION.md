@@ -32,6 +32,11 @@
 
 ## 3. Security Audit Notes
 
+### 2026-12-22 — Phase 4 Mongoose 9 Migration & Zero Vulnerabilities
+- **Resolved:** Upgraded `mongoose` from `8.24.15` (`mongodb@6.20.0`) to `9.13.6` (`mongodb@7.9.1`), eliminating `GHSA-qmhq-mh7j-xr7c`, `GHSA-77w5-j825-v4qm`, and `GHSA-c5cf-gf4q-92vj`.
+- **Current Audit Status:** `npm --prefix server audit` reports **`0 vulnerabilities`** and `npm --prefix client audit` reports **`0 vulnerabilities`**.
+- **Database Security Hygiene:** `User.passwordHash` uses `select: false`; `sanitizeMongoError` redacts `mongodb://` / `mongodb+srv://` URIs from logs; local `server/.env` is excluded by `.gitignore` and contains no committed secrets.
+
 ### 2026-12-22 — Phase 3 (Task 2) Zod 4 Upgrade & Audit Update
 - **Resolved:** Upgraded `zod` from `3.25.76` to `4.6.7`, eliminating `GHSA-mrhx-c7xc-m3w5` (High).
 - **Remaining Unresolved Vulnerabilities (`server/`):** `2 critical` (`mongoose@8.24.15` / `mongodb@6.20.0`) — deferred to Phase 4 when Mongoose/MongoDB connection is implemented.

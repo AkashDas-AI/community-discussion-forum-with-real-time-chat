@@ -23,7 +23,8 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 - **Frontend Routing Architecture:** `BrowserRouter` in `client/src/App.jsx` delegates to `AppRoutes` (`client/src/routes/AppRoutes.jsx`), separating `AuthLayout` (`/login`, `/register`) from `AppLayout` (`/dashboard`, `/discussions`, `/discussions/create`, `/discussions/:id`, `/communities`, `/communities/:id`, `/chat`, `/profile`), with `/` redirecting to `/dashboard` and `*` rendering `NotFoundPage`.
 - **Frontend Mock Data Layer (Phase 2):** All pages and feature components read from centralized mock datasets and helpers in `client/src/data/mockData.js`. No backend API calls or persistent storage are connected yet.
 - **Backend Server (Phase 3 Task 1):** Express.js (`http://localhost:5000`) wrapped with `node:http` (`http.createServer(app)`) in `server/server.js`, using centralized `env` configuration (`server/src/config/env.js`), `corsOptions` (`server/src/config/cors.js`), `helmet()`, JSON/URL-encoded parsing (`100kb` default limit), and versioned `/api/v1` routing (`server/src/routes/index.js`).
-- **Health Check:** `GET /api/v1/health` and backward-compatible `GET /api/health` route through `health.routes.js` → `health.controller.js` → `health.service.js`.
+- **Health Check:** `GET /api/v1/health` and `GET /api/health` report liveness (`200`). `GET /api/v1/health/ready` and `GET /api/health/ready` report readiness (`200` when MongoDB connected, `503 DATABASE_NOT_READY` otherwise).
+- **Database Lifecycle (Phase 4):** `server/server.js` connects to MongoDB via `server/src/config/database.js` (`mongoose@9.13.6`) before binding `server.listen()`, and disconnects MongoDB after `server.close()` during graceful shutdown.
 - **Socket.IO Connection:** Planned for Phase 8.
 
 ---
