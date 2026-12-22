@@ -2,28 +2,21 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Dropdown, SearchField } from '../common/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { MOCK_NOTIFICATIONS } from '../../data/mockData.js';
 
 export default function Topbar({ onOpenMenu }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const { user, logout, logoutAll } = useAuth();
-  const displayName = user?.fullName || 'Member';
+  const displayName = user?.fullName || user?.username || 'Member';
 
-  const notificationItems =
-    MOCK_NOTIFICATIONS.length > 0
-      ? MOCK_NOTIFICATIONS.map((item) => ({
-          key: item.id,
-          label: `${item.read ? '' : '• '}${item.text}`,
-          onClick: () => navigate(item.to),
-        }))
-      : [
-          {
-            key: 'notif-empty',
-            label: 'No new notifications',
-            onClick: () => navigate('/dashboard'),
-          },
-        ];
+  // Full real-time notifications are scheduled for Phase 10.
+  const notificationItems = [
+    {
+      key: 'notif-phase10',
+      label: 'No notifications yet (Phase 10)',
+      onClick: () => navigate('/dashboard'),
+    },
+  ];
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
@@ -80,8 +73,8 @@ export default function Topbar({ onOpenMenu }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onClear={() => setSearchQuery('')}
-              placeholder="Search discussions or communities..."
-              label="Global search"
+              placeholder="Search discussions..."
+              label="Search discussions"
               className="w-full"
             />
           </form>

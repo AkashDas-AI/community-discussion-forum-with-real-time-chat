@@ -4,12 +4,14 @@ import authRoutes from './auth.routes.js';
 import discussionRoutes from './discussion.routes.js';
 import chatRoutes from './chat.routes.js';
 import userRoutes from './user.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 
 const router = Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
+router.use('/dashboard', dashboardRoutes);
 router.use('/discussions', discussionRoutes);
 router.use('/conversations', chatRoutes);
 

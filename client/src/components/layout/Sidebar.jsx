@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { cn } from '../../utils/cn.js';
 
 const NAV_ITEMS = [
@@ -54,6 +56,7 @@ const NAV_ITEMS = [
 ];
 
 function SidebarContent({ onNavigate }) {
+  const { user } = useAuth();
   return (
     <div className="flex h-full flex-col bg-white border-r border-[#E2E8F0]">
       <div className="h-16 px-5 flex items-center justify-between border-b border-[#E2E8F0]">
@@ -108,8 +111,13 @@ function SidebarContent({ onNavigate }) {
 
       <div className="p-4 border-t border-[#E2E8F0]">
         <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-3">
-          <p className="text-xs font-semibold text-[#0F172A]">Workspace Status</p>
-          <p className="mt-0.5 text-xs text-[#64748B]">Frontend foundation ready</p>
+          <p className="text-xs font-semibold text-[#0F172A] truncate">
+            {user?.fullName || user?.username || 'Member'}
+          </p>
+          <p className="mt-0.5 text-xs text-[#64748B] truncate">
+            {user?.role ? `${user.role}` : 'user'} ·{' '}
+            {user?.emailVerified ? 'Verified email' : 'Unverified email'}
+          </p>
         </div>
       </div>
     </div>
@@ -117,6 +125,17 @@ function SidebarContent({ onNavigate }) {
 }
 
 export default function Sidebar({ mobileOpen, onClose }) {
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onClose]);
+
   return (
     <>
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64">
