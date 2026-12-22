@@ -458,3 +458,12 @@
   - Re-verified all automated checks: `node --check` (6 backend files), **96/96** backend tests (`9.23s`), **37/37** frontend tests (`433ms`), Vite build (`196 modules`, `2.51s`, `P10-01` >500 kB note), and dual `npm audit` (`0 vulnerabilities`).
   - Retained existing known limitations (`P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, `P8-05`, `P9-01`, `P9-02`, `P10-01`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-23 — Phase 10: Manual Verification Recorded & Official Closure
+- **Phase:** Phase 10 — Completed
+- **Actions Performed:**
+  - Recorded project-owner-reported manual verification in `TESTING_REPORTS.md`: notification dropdown opening, correct empty state when there are no unread notifications, `Escape`-key dismissal, outside-click dismissal, and the remaining checklist interactions reported as working.
+  - Kept user-reported manual verification distinct from automated test results (`96/96` backend, `37/37` frontend, Vite build, dual `0`-vulnerability audits) and development-side closure checks.
+  - Updated `PROJECT_OVERVIEW.md` and `DEBUGGING_AND_KNOWN_ISSUES.md` headers to reflect Phase 10 completion while preserving all existing known limitations (`P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, `P8-05`, `P9-01`, `P9-02`, `P10-01`).
+  - No application source code modified; Phase 11 not started.
+- **Push Status:** Not pushed (no Git remote configured).
