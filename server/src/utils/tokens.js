@@ -117,25 +117,35 @@ export function clearAuthCookies(res) {
   res.clearCookie(env.auth.csrfCookieName, csrfOpts);
 }
 
-export function sanitizeUser(userDoc) {
+export function sanitizePublicUser(userDoc) {
   if (!userDoc) return null;
   const obj = typeof userDoc.toObject === 'function' ? userDoc.toObject() : userDoc;
   return {
     id: String(obj._id || obj.id),
     fullName: obj.fullName,
     username: obj.username,
-    email: obj.email,
     role: obj.role,
-    emailVerified: Boolean(obj.emailVerified),
-    emailVerifiedAt: obj.emailVerifiedAt || null,
-    pendingEmail: obj.pendingEmail || null,
-    isActive: obj.isActive !== false,
     headline: obj.headline,
     bio: obj.bio,
     avatarUrl: obj.avatarUrl,
     isOnline: Boolean(obj.isOnline),
     lastSeenAt: obj.lastSeenAt || null,
     createdAt: obj.createdAt || null,
+  };
+}
+
+export function sanitizePrivateUser(userDoc) {
+  if (!userDoc) return null;
+  const obj = typeof userDoc.toObject === 'function' ? userDoc.toObject() : userDoc;
+  return {
+    ...sanitizePublicUser(obj),
+    email: obj.email,
+    emailVerified: Boolean(obj.emailVerified),
+    emailVerifiedAt: obj.emailVerifiedAt || null,
+    pendingEmail: obj.pendingEmail || null,
+    isActive: obj.isActive !== false,
     updatedAt: obj.updatedAt || null,
   };
 }
+
+export const sanitizeUser = sanitizePrivateUser;

@@ -5,6 +5,8 @@ import { hashPassword, comparePassword } from '../src/utils/password.js';
 import {
   generateRandomToken,
   hashToken,
+  sanitizePrivateUser,
+  sanitizePublicUser,
   sanitizeUser,
   signAccessToken,
   signRefreshToken,
@@ -115,21 +117,36 @@ describe('JWT tokens, hashing, and user sanitization', () => {
     assert.throws(() => verifyAccessToken(expired));
   });
 
-  it('hashes refresh tokens deterministically and strips passwordHash from user', () => {
+  it('separates public and private user serializers and strips sensitive fields', () => {
     const raw = generateRandomToken(16);
     assert.equal(hashToken(raw), hashToken(raw));
     assert.notEqual(hashToken(raw), raw);
 
-    const safe = sanitizeUser({
+    const doc = {
       _id: 'abc',
       fullName: 'Akash',
       username: 'akash',
       email: 'a@b.com',
+      pendingEmail: 'new@b.com',
+      emailVerified: true,
+      isActive: true,
       role: 'user',
       passwordHash: 'SECRET_HASH',
-    });
-    assert.equal('passwordHash' in safe, false);
-    assert.equal(safe.id, 'abc');
+    };
+
+    const pub = sanitizePublicUser(doc);
+    assert.equal('passwordHash' in pub, false);
+    assert.equal('email' in pub, false);
+    assert.equal('pendingEmail' in pub, false);
+    assert.equal('emailVerified' in pub, false);
+    assert.equal('isActive' in pub, false);
+    assert.equal(pub.username, 'akash');
+
+    const priv = sanitizePrivateUser(doc);
+    assert.equal('passwordHash' in priv, false);
+    assert.equal(priv.email, 'a@b.com');
+    assert.equal(priv.pendingEmail, 'new@b.com');
+    assert.equal(sanitizeUser(doc).email, 'a@b.com');
   });
 });
 

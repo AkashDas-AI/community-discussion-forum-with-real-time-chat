@@ -301,10 +301,12 @@ describe('Account deactivation and permanent deletion', () => {
     const origSessionMany = Session.updateMany;
     const origTokenDelete = AuthToken.deleteMany;
     const origNotifDelete = Notification.deleteMany;
+    const origNotifUpdateMany = Notification.updateMany;
 
     let anonymized = null;
     let tokensDeleted = false;
     let notifsDeleted = false;
+    let actorNotifsScrubbed = false;
     let sessionsRevoked = false;
 
     try {
@@ -327,6 +329,11 @@ describe('Account deactivation and permanent deletion', () => {
       Notification.deleteMany = async () => {
         notifsDeleted = true;
       };
+      Notification.updateMany = async (filter, update) => {
+        if (filter.actor === '507f1f77bcf86cd799439011' && update.$set.actor === null) {
+          actorNotifsScrubbed = true;
+        }
+      };
 
       await deleteUserAccount({
         userId: '507f1f77bcf86cd799439011',
@@ -341,6 +348,7 @@ describe('Account deactivation and permanent deletion', () => {
       assert.equal(sessionsRevoked, true);
       assert.equal(tokensDeleted, true);
       assert.equal(notifsDeleted, true);
+      assert.equal(actorNotifsScrubbed, true);
     } finally {
       User.findById = origFindById;
       User.findByIdAndUpdate = origFindByIdAndUpdate;
@@ -348,6 +356,7 @@ describe('Account deactivation and permanent deletion', () => {
       Session.updateMany = origSessionMany;
       AuthToken.deleteMany = origTokenDelete;
       Notification.deleteMany = origNotifDelete;
+      Notification.updateMany = origNotifUpdateMany;
     }
   });
 });

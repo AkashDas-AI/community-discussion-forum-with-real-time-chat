@@ -792,6 +792,16 @@ export async function deleteUserAccount({ userId, currentPassword }) {
 
       await AuthToken.deleteMany({ user: user._id }, { session: dbSession });
       await Notification.deleteMany({ recipient: user._id }, { session: dbSession });
+      await Notification.updateMany(
+        { actor: user._id },
+        {
+          $set: {
+            actor: null,
+            message: 'A deleted user performed an action on your content.',
+          },
+        },
+        { session: dbSession }
+      );
     });
   } finally {
     await dbSession.endSession();
