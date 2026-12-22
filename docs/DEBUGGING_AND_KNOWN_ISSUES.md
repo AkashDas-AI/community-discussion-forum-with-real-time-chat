@@ -1,6 +1,6 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 8 Manual Verification Recorded — Ready for Project-Owner Approval)
+> **Document Status:** Active (Phase 9 Closure Review Complete — Manual Verification Pending)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -19,6 +19,7 @@
 | P8-04 | Multi-Tab Sender Preview Sync | Info | `message:edit` and `message:delete` broadcast to `conversation:<key>` and `user:<recipientId>`. A sender's own second browser tab that is open to `/chat` without joining that conversation room may not receive live preview updates until refresh. | Limitation |
 | P8-05 | Deleted Unread Count | Info | Soft-deleted messages retain `readAt: null`, so `listConversations` and `getConversationMetadata` still include an unread deleted message in `unreadCount` until the recipient opens the thread. (Dashboard `stats.unreadMessages` excludes `isDeleted: true`.) | Limitation |
 | P9-01 | Communities & Notifications Pending | Info | `CommunitiesPage` and `CommunityDetailPage` remain mock-data previews; `Topbar` notification bell shows an honest Phase 10 placeholder after removing `MOCK_NOTIFICATIONS`. | Expected |
+| P9-02 | Dashboard Activity Window & Unread Nuance | Info | `dashboard.service.js` inspects the latest 10 active comments to produce up to 5 `recentActivity` items whose parent discussion is active; if 6+ of the newest 10 belonged to deleted discussions, fewer than 5 items would render. Also, `stats.unreadMessages` excludes `isDeleted: true`, whereas reused `listConversations` per-conversation `unreadCount` retains `P8-05`. | Limitation |
 | P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---
