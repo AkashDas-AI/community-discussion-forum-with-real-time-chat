@@ -173,6 +173,7 @@ export async function refreshUserSession(rawRefreshToken) {
       _id: session._id,
       isRevoked: false,
       refreshTokenHash: incomingHash,
+      expiresAt: { $gt: new Date() },
     },
     {
       $set: {
@@ -204,13 +205,29 @@ export async function refreshUserSession(rawRefreshToken) {
   };
 }
 
-export async function logoutUser(rawRefreshToken) {
-  if (!rawRefreshToken) return;
-  const incomingHash = hashToken(rawRefreshToken);
-  await Session.updateOne(
-    { refreshTokenHash: incomingHash, isRevoked: false },
-    { $set: { isRevoked: true, revokedAt: new Date() } }
-  );
+export async function logoutUser(rawRefreshToken, rawAccessToken = null) {
+  if (rawRefreshToken) {
+    const incomingHash = hashToken(rawRefreshToken);
+    const result = await Session.updateOne(
+      { refreshTokenHash: incomingHash, isRevoked: false },
+      { $set: { isRevoked: true, revokedAt: new Date() } }
+    );
+    if (result?.modifiedCount > 0) return;
+  }
+
+  // Fallback: revoke session from valid access token if refresh cookie is missing/stale
+  if (rawAccessToken) {
+    try {
+      const { verifyAccessToken } = await import('../utils/tokens.js');
+      const payload = verifyAccessToken(rawAccessToken);
+      await Session.updateOne(
+        { _id: payload.sid, user: payload.sub, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: new Date() } }
+      );
+    } catch {
+      // Ignore expired/invalid access token during logout
+    }
+  }
 }
 
 export async function logoutAllUserSessions(userId) {

@@ -60,7 +60,8 @@ export async function refresh(req, res, next) {
 export async function logout(req, res, next) {
   try {
     const rawRefreshToken = req.cookies?.[env.auth.refreshCookieName];
-    await logoutUser(rawRefreshToken);
+    const rawAccessToken = req.cookies?.[env.auth.accessCookieName];
+    await logoutUser(rawRefreshToken, rawAccessToken);
     clearAuthCookies(res);
     return sendSuccess(res, {
       statusCode: 200,

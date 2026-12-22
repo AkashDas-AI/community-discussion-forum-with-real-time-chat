@@ -15,6 +15,8 @@ import { loginSchema, registerSchema } from '../src/validators/auth.validators.j
 import { requireCsrf } from '../src/middleware/csrf.middleware.js';
 import { requireAuth, requireRole } from '../src/middleware/auth.middleware.js';
 import { Session } from '../src/models/Session.model.js';
+import { User } from '../src/models/User.model.js';
+import { logoutUser, refreshUserSession } from '../src/services/auth.service.js';
 import { env } from '../src/config/env.js';
 
 function runMiddleware(mw, req) {
@@ -141,7 +143,37 @@ describe('CSRF, Auth, and RBAC middleware', () => {
 
     assert.equal(await runMiddleware(requireCsrf, makeReq(token, token)), null);
     assert.equal((await runMiddleware(requireCsrf, makeReq(token, 'wrong')))?.statusCode, 403);
+    assert.equal((await runMiddleware(requireCsrf, makeReq(token, token + 'extra')))?.statusCode, 403);
+    assert.equal((await runMiddleware(requireCsrf, makeReq(token, '')))?.statusCode, 403);
+    assert.equal((await runMiddleware(requireCsrf, makeReq(token, { bad: true })))?.statusCode, 403);
     assert.equal((await runMiddleware(requireCsrf, makeReq(undefined, token)))?.statusCode, 403);
+    assert.equal((await runMiddleware(requireCsrf, makeReq(token, undefined)))?.statusCode, 403);
+  });
+
+  it('rejects revoked session and deleted user in requireAuth', async () => {
+    const validAccess = signAccessToken({ userId: 'u-del', sessionId: 's-rev' });
+    const origFindOne = Session.findOne;
+    const origFindById = User.findById;
+
+    try {
+      Session.findOne = () => ({ lean: async () => null });
+      const revokedErr = await runMiddleware(requireAuth, {
+        cookies: { [env.auth.accessCookieName]: validAccess },
+      });
+      assert.equal(revokedErr?.statusCode, 401);
+      assert.equal(revokedErr?.code, 'SESSION_INVALID');
+
+      Session.findOne = () => ({ lean: async () => ({ _id: 's-rev' }) });
+      User.findById = async () => null;
+      const deletedErr = await runMiddleware(requireAuth, {
+        cookies: { [env.auth.accessCookieName]: validAccess },
+      });
+      assert.equal(deletedErr?.statusCode, 401);
+      assert.equal(deletedErr?.code, 'ACCOUNT_NOT_FOUND');
+    } finally {
+      Session.findOne = origFindOne;
+      User.findById = origFindById;
+    }
   });
 
   it('rejects missing, invalid, and expired access tokens in requireAuth', async () => {
@@ -187,5 +219,112 @@ describe('Session model schema', () => {
       .indexes()
       .find(([fields, opts]) => fields.expiresAt === 1 && opts?.expireAfterSeconds === 0);
     assert.ok(ttlIndex, 'Expected TTL index on expiresAt with expireAfterSeconds: 0');
+  });
+});
+
+describe('Refresh rotation, reuse detection, and logout revocation', () => {
+  it('rotates refresh token atomically and revokes family on reuse or race conflict', async () => {
+    const rawRefresh = signRefreshToken({
+      userId: 'u-1',
+      sessionId: 's-1',
+      familyId: 'fam-1',
+      jti: 'jti-1',
+    });
+    const currentHash = hashToken(rawRefresh);
+    const fakeUser = { _id: 'u-1', fullName: 'Akash', username: 'akash', email: 'a@b.com', role: 'user' };
+
+    const origFindById = Session.findById;
+    const origFindOneAndUpdate = Session.findOneAndUpdate;
+    const origUpdateMany = Session.updateMany;
+    const origUserFindById = User.findById;
+
+    try {
+      // 1) Happy-path atomic rotation
+      let familyRevoked = false;
+      Session.findById = () => ({
+        select: async () => ({
+          _id: 's-1',
+          user: 'u-1',
+          familyId: 'fam-1',
+          refreshTokenHash: currentHash,
+          isRevoked: false,
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      });
+      User.findById = async () => fakeUser;
+      Session.findOneAndUpdate = async (filter) => {
+        assert.equal(filter.isRevoked, false);
+        assert.equal(filter.refreshTokenHash, currentHash);
+        assert.ok(filter.expiresAt?.$gt instanceof Date);
+        return { _id: 's-1' };
+      };
+      Session.updateMany = async () => {
+        familyRevoked = true;
+      };
+
+      const rotated = await refreshUserSession(rawRefresh);
+      assert.notEqual(rotated.refreshToken, rawRefresh);
+      assert.equal(familyRevoked, false);
+
+      // 2) Reuse detection when stored hash mismatches
+      Session.findById = () => ({
+        select: async () => ({
+          _id: 's-1',
+          user: 'u-1',
+          familyId: 'fam-1',
+          refreshTokenHash: 'different-hash',
+          isRevoked: false,
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      });
+      await assert.rejects(
+        () => refreshUserSession(rawRefresh),
+        (err) => err.statusCode === 401 && err.code === 'TOKEN_REUSE_DETECTED'
+      );
+      assert.equal(familyRevoked, true);
+
+      // 3) Concurrent refresh conflict (findOneAndUpdate returns null)
+      familyRevoked = false;
+      Session.findById = () => ({
+        select: async () => ({
+          _id: 's-1',
+          user: 'u-1',
+          familyId: 'fam-1',
+          refreshTokenHash: currentHash,
+          isRevoked: false,
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      });
+      Session.findOneAndUpdate = async () => null;
+      await assert.rejects(
+        () => refreshUserSession(rawRefresh),
+        (err) => err.statusCode === 401 && err.code === 'TOKEN_REUSE_DETECTED'
+      );
+      assert.equal(familyRevoked, true);
+    } finally {
+      Session.findById = origFindById;
+      Session.findOneAndUpdate = origFindOneAndUpdate;
+      Session.updateMany = origUpdateMany;
+      User.findById = origUserFindById;
+    }
+  });
+
+  it('revokes session using access token fallback when refresh cookie is missing on logout', async () => {
+    const access = signAccessToken({ userId: 'u-1', sessionId: 's-logout' });
+    const origUpdateOne = Session.updateOne;
+    let capturedFilter = null;
+
+    try {
+      Session.updateOne = async (filter) => {
+        capturedFilter = filter;
+        return { modifiedCount: 1 };
+      };
+      await logoutUser(undefined, access);
+      assert.equal(capturedFilter._id, 's-logout');
+      assert.equal(capturedFilter.user, 'u-1');
+      assert.equal(capturedFilter.isRevoked, false);
+    } finally {
+      Session.updateOne = origUpdateOne;
+    }
   });
 });
