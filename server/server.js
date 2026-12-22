@@ -5,6 +5,11 @@ import app from './app.js';
 const server = http.createServer(app);
 let isShuttingDown = false;
 
+server.on('error', (err) => {
+  console.error(`HTTP server error on port ${env.port}:`, err.message);
+  process.exit(1);
+});
+
 server.listen(env.port, () => {
   console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
 });

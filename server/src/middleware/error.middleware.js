@@ -14,6 +14,17 @@ export function errorHandler(err, _req, res, _next) {
     details = null;
   }
 
+  // Direct ZodError not already wrapped by validate() middleware
+  if (err?.name === 'ZodError' && Array.isArray(err.issues)) {
+    statusCode = 400;
+    code = 'VALIDATION_ERROR';
+    message = 'Request validation failed.';
+    details = err.issues.map((issue) => ({
+      field: issue.path.length > 0 ? issue.path.join('.') : 'input',
+      message: issue.message,
+    }));
+  }
+
   // Request body exceeds configured size limit
   if (err?.type === 'entity.too.large') {
     statusCode = 413;
