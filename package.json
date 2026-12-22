@@ -6,6 +6,9 @@
   "description": "Full-stack MERN Community Discussion Forum with Real-Time Chat",
   "author": "Akash Das",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
