@@ -15,11 +15,14 @@ import {
   listDiscussionsQuerySchema,
   updateDiscussionSchema,
 } from '../validators/discussion.validators.js';
+import commentRoutes from './comment.routes.js';
 
 const router = Router();
 
 // All discussion endpoints require an authenticated session
 router.use(requireAuth);
+
+router.use('/:discussionId/comments', commentRoutes);
 
 router.get('/', validate({ query: listDiscussionsQuerySchema }), list);
 router.get('/:id', validate({ params: discussionIdParamSchema }), getById);

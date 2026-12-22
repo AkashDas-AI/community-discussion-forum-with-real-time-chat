@@ -53,7 +53,11 @@
 | `DELETE` | `/api/v1/discussions/:id` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionIdParamSchema)` | Soft-delete a discussion (`isDeleted: true`; author, moderator, or admin only) | Implemented (Phase 6 Task 1) |
 
 ### 2.4 Comment & Reply Routes
-*Pending implementation.*
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/discussions/:discussionId/comments` | `requireAuth`, `validate(discussionIdParamSchema, listCommentsQuerySchema)` | Retrieve paginated top-level comments (`oldest`/`newest`, default `20`, max `50`) with chronologically sorted 1-level replies; excludes soft-deleted comments | Implemented (Phase 7 Task 1) |
+| `POST` | `/api/v1/discussions/:discussionId/comments` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionIdParamSchema, createCommentSchema)` | Create a top-level comment on an active discussion; increments `Discussion.commentCount` atomically | Implemented (Phase 7 Task 1) |
+| `POST` | `/api/v1/discussions/:discussionId/comments/:commentId/replies` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionCommentParamSchema, createCommentSchema)` | Create a 1-level reply to an active top-level comment belonging to the same discussion | Implemented (Phase 7 Task 1) |
 
 ### 2.5 Conversation & Message Routes
 *Pending implementation.*

@@ -36,4 +36,8 @@
 ### 2.1 Frontend UI & Mock Interactions (Phase 2)
 - `CommentItem` (`client/src/components/comments/CommentItem.jsx`) renders top-level comments and nested replies from `MOCK_COMMENTS`.
 - `DiscussionDetailPage` includes a local-only comment composer with empty-submission validation that appends temporary comments to component state.
-- **Backend Persistence, Editing, Deletion & Reactions:** *Reserved for Phase 7.*
+- **Backend Persistence, Comments & Replies — Implemented (Phase 7 Task 1):**
+  - **Validators:** `server/src/validators/comment.validators.js` reuses `objectIdSchema` and validates `content` (trimmed, `1–2000` chars), `:discussionId` / `:commentId` params, and list queries (`page`, `limit` `1–50` default `20`, `sort` `oldest`/`newest` default `oldest`).
+  - **Service:** `server/src/services/comment.service.js` implements `createComment`, `createReply`, and `listComments` using the existing `Comment` model and compound index `{ discussion: 1, parentComment: 1, createdAt: 1 }`. Enforces **1-level reply depth** (`parentComment` must be `null`, rejecting deeper replies with `400 NESTED_REPLY_NOT_ALLOWED`), prevents cross-discussion parent references (`400 INVALID_PARENT_COMMENT`), atomically increments `Discussion.commentCount` (soft-deleting orphaned comments if the discussion is deleted concurrently), excludes soft-deleted records, and serializes authors via `sanitizePublicUser` with `Deleted User` fallback.
+  - **Controller & Routes:** `server/src/controllers/comment.controller.js` and `server/src/routes/comment.routes.js` (`mergeParams: true`) mounted at `/api/v1/discussions/:discussionId/comments`.
+  - **Deferred to Later Tasks:** Comment editing/deletion (Task 3), frontend API integration (Task 2), comment reactions/likes, notifications, and real-time updates.

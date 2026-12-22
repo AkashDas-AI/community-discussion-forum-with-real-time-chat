@@ -277,3 +277,11 @@
     - Passed manually: create, refresh persistence, list/navigation, search, category filter, sort, pagination (`36` total across `4` pages), edit, delete (`404` URL), unverified write restriction, desktop/mobile layout, zero reported browser console errors.
     - Explicitly recorded limitation: cross-account manual browser authorization not performed (only one verified account available); automated authorization tests passed (`14/14` backend, `5/5` frontend).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 7 (Task 1): Backend Comment & Reply APIs
+- **Phase:** Phase 7 — Task 1 (Backend Comment & Reply APIs)
+- **Actions Performed:**
+  - Created `server/src/validators/comment.validators.js`, `server/src/services/comment.service.js`, `server/src/controllers/comment.controller.js`, and `server/src/routes/comment.routes.js` (`mergeParams: true`), mounted at `/api/v1/discussions/:discussionId/comments` in `discussion.routes.js`.
+  - Implemented top-level comment creation, 1-level reply creation (blocking cross-discussion parents and depth > 1), paginated retrieval with grouped chronological replies, atomic `Discussion.commentCount` increments with concurrent-delete orphan cleanup, soft-delete exclusion, and `sanitizePublicUser` serialization.
+  - Added `server/tests/comment.test.js` (**8/8** passed); verified syntax checks, complete backend test suite (**59/59** passed, 27 suites, `6.86s`), and `npm --prefix server audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

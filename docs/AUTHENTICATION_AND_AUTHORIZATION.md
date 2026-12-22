@@ -64,3 +64,8 @@
   - Write operations (`POST /`, `PATCH /:id`, `DELETE /:id`) require both `requireCsrf` and `requireVerifiedEmail`.
   - Editing and soft-deleting a discussion require either matching ownership (`discussion.author === req.user.id`) or an elevated role (`moderator` or `admin`).
   - Author data in discussion responses uses `sanitizePublicUser` (never exposes `email`, `pendingEmail`, or `passwordHash`).
+- **Comment & Reply Endpoint Authorization (Phase 7 Task 1):**
+  - Mounted under `/api/v1/discussions/:discussionId/comments`, inheriting router-level `requireAuth`.
+  - Comment and reply creation (`POST /`, `POST /:commentId/replies`) enforce both `requireCsrf` and `requireVerifiedEmail`.
+  - Author identity is derived strictly from `req.user.id`, never from request payloads.
+  - Parent comment validation prevents cross-discussion references (`400 INVALID_PARENT_COMMENT`) and replies to soft-deleted comments (`404 COMMENT_NOT_FOUND`).
