@@ -43,7 +43,7 @@ This folder (`docs/`) is the single source of truth for all technical documentat
 | Phase 2 — Frontend Creation | React Router, reusable components, pages, responsive design | Completed | Design system, 14 common UI primitives, layouts, all 10 pages, and centralized mock data (`mockData.js`) |
 | Phase 3 — Backend Setup | Express routes, controllers, middleware, centralized error handling | Completed | Approved & closed (modular Express ESM, Zod 4, error/validation/rate-limit middleware, explicit `TRUST_PROXY`) |
 | Phase 4 — MongoDB Connection | MongoDB Atlas, Mongoose schemas, models, indexes, seed data | Completed | `mongoose@9.13.6` (`0` audit vulnerabilities), live Atlas connected (`community_forum` on M0 `JobTrackerCluster`), 6 collections & indexes verified, readiness `200` |
-| Phase 5 — Authentication | Registration, login, bcryptjs, JWT, protected routes, RBAC | Pending | — |
+| Phase 5 — Authentication | Registration, login, bcryptjs, JWT, protected routes, RBAC | Completed | Cookie-based JWT + CSRF, `Session`/`AuthToken`, email verification, password recovery, change password/email, account deactivate/delete, `AccountSecuritySection`, 27/27 tests passing |
 | Phase 6 — Discussion CRUD | Discussion creation, feeds, categories/tags, search, pagination | Pending | — |
 | Phase 7 — Comment System | Comments, nested replies, editing/deletion, likes | Pending | — |
 | Phase 8 — Socket.IO Real-Time Chat | Authenticated sockets, private conversations, persistence, presence | Pending | — |

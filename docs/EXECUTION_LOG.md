@@ -183,3 +183,12 @@
   - Wrapped `resetPasswordWithToken` in a MongoDB transaction (`mongoose.startSession()` → `withTransaction()`) so token consumption, password update, token cleanup, and session revocation commit or roll back atomically.
   - Updated `server/tests/verification.test.js` and verified **22/22** tests pass, frontend build passes (`147 modules`, `2.29s`), and `npm --prefix server audit` reports `0 vulnerabilities`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 (Task 3): Account Management & Security Refinements
+- **Phase:** Phase 5 — Task 3 (Account Management)
+- **Actions Performed:**
+  - Extended `User` (`pendingEmail`, `isActive`, `deactivatedAt`, `isDeleted`, `deletedAt`) and `AuthToken` (`'email_change'`, `metadata.newEmail`); updated `sanitizeUser`, `requireAuth`, `loginUser`, and `refreshUserSession`.
+  - Added password-change, email-change, deactivate, and permanent delete (PII anonymization) endpoints, Zod 4 validators, and email templates.
+  - Built frontend `AccountSecuritySection` inside `ProfilePage` and `VerifyEmailChangePage` (`/verify-email-change`).
+  - Verified **27/27** automated tests (`auth.test.js`, `verification.test.js`, `account.test.js`), frontend build (`149 modules`, `2.30s`), and `npm --prefix server audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

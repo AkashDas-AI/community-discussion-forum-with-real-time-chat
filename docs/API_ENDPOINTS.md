@@ -37,6 +37,11 @@
 | `GET` | `/api/v1/auth/verification-status` | `requireAuth` | Return `emailVerified` and `emailVerifiedAt` | Implemented |
 | `POST` | `/api/v1/auth/forgot-password` | `authRateLimiter`, `validate(forgotPasswordSchema)` | Request single-use reset link (generic response; `503` if SMTP unset) | Implemented |
 | `POST` | `/api/v1/auth/reset-password` | `authRateLimiter`, `validate(resetPasswordSchema)` | Atomically reset password & revoke all active sessions | Implemented |
+| `POST` | `/api/v1/auth/change-password` | `requireAuth`, `requireCsrf`, `authRateLimiter`, `validate(changePasswordSchema)` | Update password & revoke other active sessions | Implemented |
+| `POST` | `/api/v1/auth/change-email` | `requireAuth`, `requireCsrf`, `authRateLimiter`, `validate(changeEmailSchema)` | Request verified email change (sets `pendingEmail`) | Implemented |
+| `POST` | `/api/v1/auth/verify-email-change` | `authRateLimiter`, `validate(verifyEmailSchema)` | Confirm email change transactionally & revoke sessions | Implemented |
+| `POST` | `/api/v1/auth/deactivate` | `requireAuth`, `requireCsrf`, `authRateLimiter`, `validate(deactivateAccountSchema)` | Deactivate account, revoke sessions & invalidate tokens | Implemented |
+| `DELETE` | `/api/v1/auth/account` | `requireAuth`, `requireCsrf`, `authRateLimiter`, `validate(deleteAccountSchema)` | Permanently anonymize PII, revoke sessions & delete tokens | Implemented |
 
 ### 2.3 Discussion Routes
 *Pending implementation.*

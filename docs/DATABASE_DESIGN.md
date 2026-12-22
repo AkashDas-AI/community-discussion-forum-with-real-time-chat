@@ -67,7 +67,7 @@ All models use safe compilation (`mongoose.models.<Name> || mongoose.model('<Nam
 ### 3.8 `AuthToken` (`AuthToken.model.js` — Phase 5 Task 2)
 - `user` (`ObjectId` ref `User`, required), `type` (`'email_verification' | 'password_reset'`), `tokenHash` (`String`, required, unique, **`select: false`**), `expiresAt` (`Date`, required), `consumedAt` (`Date`, nullable).
 - **Indexes:** unique `tokenHash`, `{ user: 1, type: 1, consumedAt: 1 }`, TTL `{ expiresAt: 1 }` (`expireAfterSeconds: 0`).
-- **Note:** `User` extended with `emailVerified` (`Boolean`, default `false`) and `emailVerifiedAt` (`Date`, nullable).
+- **Note:** `User` extended with `emailVerified`, `emailVerifiedAt`, `pendingEmail`, `isActive` (default `true`), `deactivatedAt`, `isDeleted` (default `false`), and `deletedAt`. `AuthToken.type` includes `'email_change'` with `metadata.newEmail`.
 
 ---
 
