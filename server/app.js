@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { env } from './src/config/env.js';
 import { corsOptions } from './src/config/cors.js';
 import { apiRateLimiter } from './src/middleware/rateLimit.middleware.js';
@@ -16,6 +17,7 @@ app.set('trust proxy', env.trustProxy);
 
 app.use(helmet());
 app.use(cors(corsOptions));
+app.use(cookieParser());
 app.use(express.json({ limit: env.jsonLimit }));
 app.use(express.urlencoded({ extended: true, limit: env.jsonLimit }));
 
