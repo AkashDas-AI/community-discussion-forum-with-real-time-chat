@@ -343,3 +343,12 @@
   - Wired singleton Socket.IO startup (post-MongoDB connect) and graceful shutdown into `server/server.js` using existing `corsOptions`, `HttpOnly` cookie JWT/session auth, event rate limiting, multi-tab presence, throttled typing indicators, and non-regressing delivery/read receipts.
   - Added `server/tests/chat.test.js`; verified syntax checks on all 10 files, complete backend suite (**76/76** passed, 34 suites, `7.13s`), and `npm --prefix server audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8 (Task 1A & Task 2): CSWSH Origin Guard & Frontend Real-Time Chat
+- **Phase:** Phase 8 — Tasks 1A & 2
+- **Actions Performed:**
+  - Task 1A: Added explicit Engine.IO `allowRequest: verifySocketOrigin` in `server/src/sockets/index.js` rejecting untrusted and missing `Origin` headers on both long-polling and WebSocket upgrades (**10/10** chat tests passed, commit `04259ee`).
+  - Task 2: Created `client/src/utils/chatUtils.js`, `client/src/services/chatService.js`, and `client/src/sockets/socketClient.js`; updated `client/.env.example`, `ConversationList.jsx`, `ChatWindow.jsx`, and `ChatPage.jsx` off mock data to live Socket.IO + REST integration.
+  - Added `client/tests/chatUtils.test.js` (**6/6** passed); verified complete frontend suite (**26/26** passed, 5 suites, `809ms`), Vite production build (`187 modules`, `2.46s`), and `npm --prefix client audit` (`0 vulnerabilities`).
+  - Deferred starting a brand-new conversation (`P8-01`) pending a member-discovery REST API.
+- **Push Status:** Not pushed (no Git remote configured).

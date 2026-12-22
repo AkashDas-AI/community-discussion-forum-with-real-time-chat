@@ -13,6 +13,7 @@
 | P5-01 | Auth & Account Features | Resolved | Email verification, password recovery, email/password change, account deactivation, permanent deletion, and `isActive`/`isDeleted` enforcement in `requireAuth` were completed in Phase 5 Tasks 2–4. | Resolved |
 | P6-01 | Cross-Account Browser Verification | Info | Manual cross-account edit/delete authorization testing in the browser was not performed because only one verified account is currently available. Covered by isolated automated tests (`14/14` backend, `5/5` frontend). | Limitation |
 | P7-01 | Comment Count Atomicity | Info | Soft-deleting a comment (`Comment.findOneAndUpdate`) and decrementing `Discussion.commentCount` (`Discussion.updateOne`) are two separate database operations rather than a single transaction. If the second write failed transiently, `commentCount` could drift by 1 until reconciled; wrapping both in a Mongoose transaction is a straightforward future mitigation if needed. | Limitation |
+| P8-01 | New Conversation Discovery | Info | No member-discovery REST endpoint (e.g., `GET /api/v1/users`) exists yet to initiate a brand-new 1:1 conversation from the UI. `ChatPage` currently displays and manages existing persisted conversations cleanly. | Deferred |
 | P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---

@@ -75,8 +75,8 @@
 | `CommentItem` | `client/src/components/comments/CommentItem.jsx` | Renders live top-level comment, inline 1-level reply composer, and nested replies with deleted-author fallback | Implemented (Phase 7 Task 2) |
 | `CommentsSection` | `client/src/components/comments/CommentsSection.jsx` | Loads/paginates/sorts comments, hosts comment composer with email-verification banner, handles replies and loading/error/empty states | Implemented (Phase 7 Task 2) |
 | `CommunityCard` | `client/src/components/communities/CommunityCard.jsx` | Community discovery card with gradient header, member count, and client-side Join/Leave toggle | Implemented (Mock Data) |
-| `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable conversation list with mock presence indicators and unread badges | Implemented (Mock Data) |
-| `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, message bubbles, empty state, and local-only message composer | Implemented (UI Preview) |
+| `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable live conversation list with peer presence indicators, last message, unread badges, and loading/error/empty states | Implemented (Phase 8 Task 2) |
+| `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, connection badge, typing indicator, delivery/read/retry statuses, earlier-messages pagination, and composer | Implemented (Phase 8 Task 2) |
 
 ### 2.4 Routing, Pages & Mock Data (`client/src/routes/`, `client/src/pages/`, `client/src/data/`)
 | File | Route | Responsibility | Status |
@@ -106,6 +106,8 @@
 - `client/src/utils/discussionUtils.js`: Shared discussion categories/sorts/limits, `parseDiscussionTags`, `validateDiscussionForm`, `canManageDiscussion`, and `buildListDiscussionsParams`.
 - `client/src/services/commentService.js`: API client wrappers for `/discussions/:discussionId/comments` (`list`, `create`, `reply`) with `AbortController` support and `formatCommentError`.
 - `client/src/utils/commentUtils.js`: Shared comment/reply validation (`1–2000` chars), query param builder, safe author resolution, deduplicated pagination append, and immutable reply attachment.
+- `client/src/services/chatService.js` & `client/src/utils/chatUtils.js`: REST wrappers for `/conversations`, message merging/dedup, non-regressing status transitions, presence, and unread counters.
+- `client/src/sockets/socketClient.js`: Singleton `socket.io-client` manager (`withCredentials: true`, cookie auth, clean disconnect).
 - `client/src/context/AuthContext.jsx`: Centralized authentication state, session restoration (`GET /auth/me`), and `BroadcastChannel` cross-tab logout sync.
 - `client/src/components/auth/{ProtectedRoute,GuestRoute}.jsx`: Route guards redirecting unauthenticated/authenticated users appropriately with loading states.
 - `client/src/index.css`: Tailwind CSS v4 `@theme` design tokens (Primary `#4F46E5`, Accent `#6366F1`, Ink `#0F172A`, Muted `#64748B`, Canvas `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Success `#16A34A`), Inter font stack, accessible focus-visible outlines, `.surface-card`, `.surface-glass`, and `.bento-grid`.

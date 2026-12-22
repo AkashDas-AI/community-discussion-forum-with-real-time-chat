@@ -1,6 +1,6 @@
 # Real-Time Chat and Messaging
 
-> **Document Status:** Active (Phase 8 — Task 1: Backend Socket.IO & Conversation REST APIs Implemented; Frontend Integration Deferred to Task 2)
+> **Document Status:** Active (Phase 8 — Backend & Frontend Socket.IO Chat Integrated)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -13,8 +13,11 @@
 - **Configuration:** Reuses `corsOptions` (`CLIENT_URL`, `credentials: true`), explicit Engine.IO `allowRequest: verifySocketOrigin` (validates normalized HTTP `Origin` header against `env.clientUrl` for both HTTP long-polling and WebSocket upgrades; rejects untrusted and missing origins to prevent CSWSH), `pingInterval: 25000`, `pingTimeout: 20000`, `maxHttpBufferSize: 64 * 1024` (64KB), and per-socket event rate limiting (`30` events / `10s`).
 - **Authentication:** `server/src/sockets/auth.middleware.js` authenticates handshakes strictly via the existing `HttpOnly` `access_token` cookie (rejects URL query-string tokens), reusing `verifyAccessToken`, active `Session` check, active/non-deleted `User` check, and `sanitizeUser`.
 
-### 1.2 Frontend Chat UI Preview (Phase 2)
-- `ChatPage` (`/chat`), `ConversationList`, and `ChatWindow` remain mock-data previews until **Phase 8 Task 2** connects the frontend Socket.IO client and REST APIs.
+### 1.2 Frontend Socket.IO Client Integration (Phase 8 Task 2)
+- **Socket Manager:** `client/src/sockets/socketClient.js` manages a singleton `socket.io-client` connection using `withCredentials: true` (HttpOnly cookie auth, zero JWTs in JS or query params), `autoConnect: false`, and reconnection backoff. Uses `VITE_SOCKET_URL` or derives the origin from `VITE_API_URL`.
+- **REST & Utils:** `client/src/services/chatService.js` integrates `/api/v1/conversations` REST endpoints (`AbortController` support); `client/src/utils/chatUtils.js` provides `clientMessageId` generation, chronological merging/dedup, non-regressing `pending`/`failed`/`sent`/`delivered`/`read` status transitions, presence updates, and unread counters.
+- **UI Components:** `ChatPage.jsx`, `ConversationList.jsx`, and `ChatWindow.jsx` are fully migrated off `MOCK_CONVERSATIONS`/`MOCK_MESSAGES`, supporting real-time messaging, safe retry with preserved `clientMessageId`, room join/leave switching, debounced typing indicators, presence badges, read/delivery receipts, and reconnect reconciliation.
+- **Deferred Requirement:** Starting a **new** 1:1 conversation from the UI requires a member-discovery REST endpoint (e.g., `GET /api/v1/users`), which is not yet implemented in the backend.
 
 ---
 
