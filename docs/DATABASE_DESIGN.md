@@ -1,18 +1,19 @@
 # Database Design
 
-> **Document Status:** Active (Phase 4 — Mongoose 9 Models, Indexes & Connection Architecture Implemented; Live Atlas Connection Pending User Credentials)
+> **Document Status:** Active (Phase 4 Complete — Live MongoDB Atlas Connected, 6 Collections & Indexes Verified)
 > **Last Updated:** 2026-12-22
 
 ---
 
 ## 1. Database Engine & Connection
 
-- **Engine:** MongoDB Atlas (credentials not yet configured in local `server/.env`)
+- **Engine:** MongoDB Atlas (reused existing free M0 cluster `JobTrackerCluster`, AWS / Mumbai `ap-south-1`, database `community_forum`, dedicated least-privilege SCRAM user `community_forum_app` scoped to `readWrite@community_forum`, restricted IP access list `49.47.155.24/32`)
 - **ODM:** `mongoose@9.13.6` (bundled driver `mongodb@7.9.1`)
 - **Connection Module:** `server/src/config/database.js`
   - Prevents duplicate concurrent connects via `activeConnectionPromise`.
   - Attaches `connected`, `disconnected`, and `error` listeners once.
   - Bounded retries (`MONGODB_MAX_RETRIES`, `MONGODB_RETRY_DELAY_MS`) and explicit timeouts (`MONGODB_SERVER_SELECTION_TIMEOUT_MS`, `MONGODB_CONNECT_TIMEOUT_MS`).
+  - Falls back to `dns.setServers(['1.1.1.1', '8.8.8.8'])` on `querySrv ECONNREFUSED` (Windows Node.js c-ares SRV lookup issue).
   - Redacts `mongodb://` / `mongodb+srv://` credentials from error logs via `sanitizeMongoError`.
   - Sets `autoIndex: !env.isProduction`.
 

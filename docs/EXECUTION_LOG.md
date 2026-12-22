@@ -145,3 +145,13 @@
   - Created 6 Mongoose 9 models (`User`, `Community`, `Discussion`, `Comment`, `Message`, `Notification`) and `index.js` under `server/src/models/`.
   - Verified syntax, env validation, model compilation/indexes/validation, credential redaction, liveness (`200`), readiness (`503`), and clean startup abort when `MONGODB_URI` is unset. Live Atlas connection awaits user credentials.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 4: Live MongoDB Atlas Setup, Collections & Index Verification
+- **Phase:** Phase 4 — MongoDB Atlas Integration
+- **Actions Performed:**
+  - Reused existing free M0 cluster `JobTrackerCluster` (AWS / Mumbai `ap-south-1`, project `Job-Application-Tracker-Portal`) with isolated database `community_forum`.
+  - Added restricted IP access entry `49.47.155.24/32` (no `0.0.0.0/0` used) and created dedicated SCRAM user `community_forum_app` scoped to `readWrite@community_forum`.
+  - Stored URI in gitignored `server/.env` (no credentials logged or committed).
+  - Fixed `dotenv.config()` path resolution in `server/src/config/env.js` and added `querySrv ECONNREFUSED` DNS fallback in `server/src/config/database.js`.
+  - Verified live connection (`GET /api/v1/health/ready` → `200`, `database.isConnected: true`), created and verified all 6 collections and indexes (zero fabricated documents), verified clean `disconnectDatabase()` (`readyState: 0`), and confirmed `npm --prefix server audit` reports `0 vulnerabilities`.
+- **Push Status:** Not pushed (no Git remote configured).
