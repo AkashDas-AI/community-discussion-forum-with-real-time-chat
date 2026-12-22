@@ -11,6 +11,7 @@ import {
   mergeMessageHistory,
   updateConversationPresence,
   updateConversationWithMessage,
+  upsertConversation,
   validateMessageContent,
 } from '../src/utils/chatUtils.js';
 import {
@@ -192,5 +193,22 @@ describe('chatUtils message merging, receipts, presence, and conversations', () 
 
     const cleared = clearConversationUnread(reordered, 'u1:u3');
     assert.equal(cleared[0].unreadCount, 0);
+
+    // upsertConversation inserts new conversation at top and deduplicates existing ones
+    const added = upsertConversation(cleared, {
+      conversationKey: 'u1:u4',
+      peer: { id: 'u4', fullName: 'Dev', isOnline: true },
+      unreadCount: 0,
+    });
+    assert.equal(added.length, 3);
+    assert.equal(added[0].conversationKey, 'u1:u4');
+
+    const reused = upsertConversation(added, {
+      conversationKey: 'u1:u2',
+      peer: { id: 'u2', fullName: 'Bob', isOnline: true },
+    });
+    assert.equal(reused.length, 3);
+    assert.equal(reused[0].conversationKey, 'u1:u2');
+    assert.equal(reused[0].peer.isOnline, true);
   });
 });

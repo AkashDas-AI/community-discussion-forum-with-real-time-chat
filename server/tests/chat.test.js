@@ -7,6 +7,7 @@ import {
   assertAuthorizedConversation,
   buildConversationKey,
   getConversationMetadata,
+  initiateConversation,
   listConversations,
   listMessages,
   markMessageDelivered,
@@ -239,6 +240,53 @@ describe('Chat service authorization, persistence, idempotency, and receipts', (
       () => assertAuthorizedConversation(CONV_KEY, USER_C),
       (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
     );
+  });
+
+  it('initiates canonical 1:1 conversations idempotently and rejects self or unavailable targets', async () => {
+    await assert.rejects(
+      () => initiateConversation({ currentUserId: USER_A, recipientId: USER_A }),
+      (err) => err.statusCode === 400 && err.code === 'INVALID_CONVERSATION_PARTICIPANTS'
+    );
+
+    const origUserFindById = User.findById;
+    const origMsgFindOne = Message.findOne;
+    const origMsgCount = Message.countDocuments;
+
+    try {
+      User.findById = () => ({ select: () => ({ lean: async () => null }) });
+      await assert.rejects(
+        () => initiateConversation({ currentUserId: USER_A, recipientId: USER_B }),
+        (err) => err.statusCode === 404 && err.code === 'RECIPIENT_NOT_FOUND'
+      );
+
+      const peer = {
+        _id: USER_B,
+        fullName: 'Bob',
+        username: 'bob',
+        email: 'bob@secret.example',
+        role: 'user',
+        isActive: true,
+        isDeleted: false,
+      };
+      User.findById = () => ({ select: () => ({ lean: async () => peer }) });
+      Message.findOne = () => ({ sort: () => ({ lean: async () => null }) });
+      Message.countDocuments = async () => 0;
+
+      const conv = await initiateConversation({
+        currentUserId: USER_A,
+        recipientId: USER_B,
+        onlineCheck: () => true,
+      });
+      assert.equal(conv.conversationKey, CONV_KEY);
+      assert.equal(conv.peer.username, 'bob');
+      assert.equal(conv.peer.email, undefined);
+      assert.equal(conv.peer.isOnline, true);
+      assert.equal(conv.lastMessage, null);
+    } finally {
+      User.findById = origUserFindById;
+      Message.findOne = origMsgFindOne;
+      Message.countDocuments = origMsgCount;
+    }
   });
 
   it('persists messages with server-derived recipient and handles idempotent duplicate retries', async () => {
