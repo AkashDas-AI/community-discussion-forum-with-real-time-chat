@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
@@ -87,6 +88,12 @@ export async function connectDatabase(overrides = {}) {
       } catch (err) {
         lastError = err;
         const safeMsg = sanitizeMongoError(err);
+        if (
+          uri.startsWith('mongodb+srv://') &&
+          safeMsg.includes('querySrv ECONNREFUSED')
+        ) {
+          dns.setServers(['1.1.1.1', '8.8.8.8']);
+        }
         if (attempt <= maxRetries) {
           console.warn(
             `MongoDB connection attempt ${attempt}/${maxRetries + 1} failed (${safeMsg}). Retrying in ${retryDelayMs}ms...`
