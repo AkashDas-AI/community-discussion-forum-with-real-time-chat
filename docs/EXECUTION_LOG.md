@@ -259,3 +259,12 @@
   - Updated stale document headers across `API_ENDPOINTS.md`, `DISCUSSION_AND_COMMENT_SYSTEMS.md`, `MODULES_AND_COMPONENTS.md`, `TESTING_REPORTS.md`, `DEBUGGING_AND_KNOWN_ISSUES.md`, and `EXECUTION_LOG.md`; marked `P5-01` as resolved in `DEBUGGING_AND_KNOWN_ISSUES.md`.
   - Re-verified syntax checks, **42/42** backend tests (`6.65s`), **11/11** frontend tests (`133ms`), Vite production build (`151 modules`, `2.55s`), and dual `npm audit` (`0 vulnerabilities` each).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 6 (Task 4A): Safe, Idempotent Discussion Seed Script
+- **Phase:** Phase 6 — Task 4A (Discussion Seed Script)
+- **Actions Performed:**
+  - Created `scripts/seed-discussions.js` reusing `server/src/config/{env,database}.js` and Mongoose `Discussion`/`User` models; added `"type": "module"` and `"seed:discussions"` script to root `package.json`.
+  - Added 35 realistic discussions (5 per category across all 7 categories) using deterministic SHA-256 24-hex ObjectIds for safe, non-destructive idempotency with zero schema changes.
+  - Enforced `NODE_ENV !== 'production'`, valid `MONGODB_URI`, exact `community_forum` database check (pre- and post-connect), verified/active author checks, `--dry-run`, interactive `SEED` confirmation (or `--yes`), and guaranteed `finally` disconnection.
+  - Added `server/tests/seedDiscussions.test.js` (**9/9** passed); verified complete backend suite (**51/51** passed, 23 suites, `6.64s`), `--help`, frontend build (`151 modules`, `2.37s`), and dual `npm audit` (`0 vulnerabilities` each). Not executed against live Atlas.
+- **Push Status:** Not pushed (no Git remote configured).

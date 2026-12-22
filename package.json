@@ -2,6 +2,7 @@
   "name": "community-discussion-forum-with-real-time-chat",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Full-stack MERN Community Discussion Forum with Real-Time Chat",
   "author": "Akash Das",
   "license": "MIT",
@@ -9,6 +10,7 @@
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
     "start:server": "npm --prefix server run start",
-    "build:client": "npm --prefix client run build"
+    "build:client": "npm --prefix client run build",
+    "seed:discussions": "node scripts/seed-discussions.js"
   }
 }

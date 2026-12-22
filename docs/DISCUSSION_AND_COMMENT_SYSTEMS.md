@@ -22,6 +22,12 @@
     - `CreateDiscussionPage.jsx` enforces email-verification UX (`user.emailVerified` warning + `/verify-email` link), validates inputs, maps server `VALIDATION_ERROR` field errors, and navigates to `/discussions/:id` on creation.
     - `DiscussionDetailPage.jsx` fetches live details, renders `Deleted User` fallback safely, and provides author/moderator/admin-aware Edit and Delete confirmation modals (`PATCH`/`DELETE`). Comments and reactions remain deferred to Phase 7.
     - `DiscussionCard.jsx` supports both live API discussion objects and legacy mock items so unmigrated views (`CommunityDetailPage`) continue working cleanly.
+- **Safe Idempotent Seed Script (`scripts/seed-discussions.js`, Phase 6 Task 4A):**
+  - **Command:** `npm run seed:discussions -- [--dry-run] [--author <email>] [--yes] [--help]`
+  - **Dataset:** **35** realistic discussions (`5` per category across all `7` `COMMUNITY_CATEGORIES`: `Architecture`, `Frontend`, `Backend`, `Real-Time`, `Database`, `Security`, `General`), staggered creation dates (`1–58` days ago), varied `likeCount`/`commentCount`, searchable keywords, and valid tags (`2–4` lowercase tags). `community` is `null` (no dangling references); `likes` is `[]` (no fabricated user IDs).
+  - **Idempotency & Non-Destructive Safety:** Generates deterministic 24-hex ObjectIds via SHA-256 (`community-forum:seed:discussion:v1:<seedKey>`) — zero schema changes, zero reliance on titles, and no `deleteMany`/`deleteOne`/`drop`/`dropDatabase`/`replaceOne` calls. Already-existing seeded `_id`s are skipped; manually created discussions (even with matching titles) and user accounts are never modified or deleted.
+  - **Safeguards:** Reuses existing `server/src/config/{env,database}.js` and Mongoose `Discussion`/`User` models; refuses `NODE_ENV=production`, invalid/missing `MONGODB_URI`, or any database other than `community_forum`; verifies connected `connection.name`; requires an existing, active, email-verified author; requires interactive `SEED` confirmation unless `--yes` is passed; always disconnects in `finally`.
+  - **Execution Status:** Implemented and tested with isolated mocks only (**not yet executed against live MongoDB Atlas**; live seeding and pagination verification remain manual user steps).
 
 ---
 
