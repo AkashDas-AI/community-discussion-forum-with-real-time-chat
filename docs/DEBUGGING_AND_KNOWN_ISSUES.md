@@ -24,6 +24,10 @@
 
 ## 2. Debugging & Resolution Log
 
+- **2026-12-22 (Phase 8 Bug Fix — Legacy Messages Rejected During Editing):**
+  - During manual verification, editing a visibly undeleted message created before `isDeleted` was added to `Message.model.js` returned `"Deleted messages cannot be edited."`.
+  - **Root cause:** `editMessage` (and `deleteMessage`) in `server/src/services/chat.service.js` used `isDeleted: false` in the atomic `Message.findOneAndUpdate` filter. In MongoDB, `{ isDeleted: false }` does not match legacy documents where the `isDeleted` field is missing, so `findOneAndUpdate` returned `null` and triggered the `MESSAGE_DELETED` / `MESSAGE_ALREADY_DELETED` error path.
+  - **Fix:** Updated both atomic `findOneAndUpdate` filters to `isDeleted: { $ne: true }`, which matches both `isDeleted: false` and missing/legacy `isDeleted` fields while still strictly rejecting `isDeleted: true` and preserving sender ownership, conversation membership, and `createdAt`.
 - **2026-12-18 (Phase 1 Verification):** Initial `Start-Process -FilePath "npm"` failed on Windows PowerShell because `npm` resolves to `npm.cmd`; resolved by invoking `node node_modules/vite/bin/vite.js` directly for the automated dev server startup probe.
 - **2026-12-18 (Phase 1 Corrective Review — Backend Audit):** `npm --prefix server audit fix` resolved 2 moderate devDependency vulnerabilities by updating `nodemon` (`3.1.14 -> 3.1.11`) and `minimatch` (`10.2.6 -> 3.1.5`).
 - **2026-12-22 (Phase 6 Task 3 Refinement — Atomic Updates & Detail Route Reset):**

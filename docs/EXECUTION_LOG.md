@@ -392,3 +392,12 @@
   - Re-verified all automated checks: `node --check` (12 backend files), **85/85** backend tests (36 suites, `7.87s`), **27/27** frontend tests (5 suites, `383ms`), Vite build (`190 modules`, `2.57s`, `ChatPage` `70.93 kB`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
   - Confirmed clean `main` branch with no configured Git remote.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8 Bug Fix: Legacy Messages Rejected During Editing
+- **Phase:** Phase 8 — Bug Fix (Manual re-verification pending)
+- **Actions Performed:**
+  - Diagnosed root cause: `Message.findOneAndUpdate` in `editMessage` (and `deleteMessage`) filtered with `isDeleted: false`, which does not match legacy MongoDB documents created before `isDeleted` was added to `Message.model.js`.
+  - Replaced both filters with `isDeleted: { $ne: true }` in `server/src/services/chat.service.js`, preserving atomic updates, sender ownership, conversation membership, `isDeleted: true` rejection, and `createdAt`.
+  - Added regression assertions in `server/tests/chat.test.js` covering legacy messages with missing `isDeleted`, `isDeleted: false`, `isDeleted: true`, non-owner rejection, and `createdAt` preservation.
+  - Verified syntax check, **85/85** backend tests (36 suites, `7.77s`), **27/27** frontend tests (5 suites, `299ms`), Vite build (`190 modules`, `3.67s`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

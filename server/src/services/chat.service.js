@@ -225,7 +225,7 @@ export async function editMessage({
       _id: messageId,
       conversationKey,
       sender: senderId,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     },
     {
       $set: {
@@ -270,7 +270,7 @@ export async function deleteMessage({
       _id: messageId,
       conversationKey,
       sender: senderId,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     },
     {
       $set: {

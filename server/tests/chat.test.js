@@ -794,7 +794,7 @@ describe('Message editing, soft deletion, and email-verification enforcement', (
           _id: MSG_ID,
           conversationKey: CONV_KEY,
           sender: USER_A,
-          isDeleted: false,
+          isDeleted: { $ne: true },
         });
         assert.equal(update.$set.content, 'Edited hello');
         assert.ok(update.$set.editedAt instanceof Date);
@@ -821,6 +821,43 @@ describe('Message editing, soft deletion, and email-verification enforcement', (
       assert.equal(edited.content, 'Edited hello');
       assert.equal(edited.createdAt.toISOString(), createdAt.toISOString());
       assert.ok(edited.editedAt instanceof Date);
+
+      // Legacy message without isDeleted field remains editable and preserves createdAt
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_A }),
+        }),
+      });
+      const legacyCreatedAt = new Date('2026-12-20T08:00:00.000Z');
+      let legacyFilter = null;
+      Message.findOneAndUpdate = (filter, update) => {
+        legacyFilter = filter;
+        // Simulate MongoDB semantics: isDeleted: { $ne: true } matches missing field
+        const doc = { _id: MSG_ID, sender: USER_A };
+        const matches = filter.isDeleted?.$ne === true && doc.isDeleted !== true;
+        if (!matches) return null;
+        return {
+          _id: MSG_ID,
+          conversationKey: CONV_KEY,
+          sender: USER_A,
+          recipient: USER_B,
+          content: update.$set.content,
+          editedAt: update.$set.editedAt,
+          status: 'sent',
+          createdAt: legacyCreatedAt,
+        };
+      };
+      const legacyEdited = await editMessage({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+        senderId: USER_A,
+        content: 'Updated legacy text',
+      });
+      assert.deepEqual(legacyFilter.isDeleted, { $ne: true });
+      assert.equal(legacyEdited.content, 'Updated legacy text');
+      assert.equal(legacyEdited.isDeleted, false);
+      assert.equal(legacyEdited.createdAt.toISOString(), legacyCreatedAt.toISOString());
+      assert.ok(legacyEdited.editedAt instanceof Date);
 
       // Controller 200 envelope
       const eRes = createMockRes();
@@ -888,6 +925,7 @@ describe('Message editing, soft deletion, and email-verification enforcement', (
         }),
       });
       Message.findOneAndUpdate = (filter, update) => {
+        assert.deepEqual(filter.isDeleted, { $ne: true });
         assert.equal(update.$set.isDeleted, true);
         assert.equal(update.$set.content, DELETED_MESSAGE_PLACEHOLDER);
         assert.ok(update.$set.deletedAt instanceof Date);
