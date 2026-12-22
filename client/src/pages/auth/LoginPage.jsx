@@ -115,12 +115,19 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <p className="text-center text-xs text-[#64748B]">
-        Don&apos;t have an account?{' '}
-        <Link to="/register" className="font-semibold text-[#4F46E5] hover:underline">
-          Create one
-        </Link>
-      </p>
+      <div className="text-center text-xs text-[#64748B] space-y-2">
+        <p>
+          <Link to="/forgot-password" className="font-medium text-[#4F46E5] hover:underline">
+            Forgot your password?
+          </Link>
+        </p>
+        <p>
+          Don&apos;t have an account?{' '}
+          <Link to="/register" className="font-semibold text-[#4F46E5] hover:underline">
+            Create one
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

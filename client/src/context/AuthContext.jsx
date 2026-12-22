@@ -137,6 +137,15 @@ export function AuthProvider({ children }) {
 
   const clearError = useCallback(() => setAuthError(null), []);
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await getMeRequest();
+      setUser(res?.data?.user || null);
+    } catch {
+      // Leave state unchanged if request fails
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -147,9 +156,10 @@ export function AuthProvider({ children }) {
       login,
       logout,
       logoutAll,
+      refreshUser,
       clearError,
     }),
-    [user, isLoading, authError, register, login, logout, logoutAll, clearError]
+    [user, isLoading, authError, register, login, logout, logoutAll, refreshUser, clearError]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

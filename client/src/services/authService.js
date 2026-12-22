@@ -38,3 +38,23 @@ export async function getMeRequest() {
   const { data } = await api.get('/auth/me');
   return data;
 }
+
+export async function verifyEmailRequest(token) {
+  const { data } = await api.post('/auth/verify-email', { token });
+  return data;
+}
+
+export async function resendVerificationRequest(email) {
+  const { data } = await api.post('/auth/resend-verification', { email });
+  return data;
+}
+
+export async function forgotPasswordRequest(email) {
+  const { data } = await api.post('/auth/forgot-password', { email });
+  return data;
+}
+
+export async function resetPasswordRequest({ token, password }) {
+  const { data } = await api.post('/auth/reset-password', { token, password });
+  return data;
+}

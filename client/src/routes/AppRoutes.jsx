@@ -5,6 +5,9 @@ import AppLayout from '../layouts/AppLayout.jsx';
 import AuthLayout from '../layouts/AuthLayout.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
 import RegisterPage from '../pages/auth/RegisterPage.jsx';
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage.jsx';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage.jsx';
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage.jsx';
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx';
 import DiscussionsPage from '../pages/discussions/DiscussionsPage.jsx';
 import DiscussionDetailPage from '../pages/discussions/DiscussionDetailPage.jsx';
@@ -19,6 +22,12 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+      <Route element={<AuthLayout />}>
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      </Route>
 
       <Route element={<GuestRoute />}>
         <Route element={<AuthLayout />}>
