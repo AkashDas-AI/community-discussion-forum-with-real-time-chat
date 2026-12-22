@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { env } from './src/config/env.js';
+import { connectDatabase, disconnectDatabase, sanitizeMongoError } from './src/config/database.js';
 import app from './app.js';
 
 const server = http.createServer(app);
@@ -10,9 +11,17 @@ server.on('error', (err) => {
   process.exit(1);
 });
 
-server.listen(env.port, () => {
-  console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
-});
+async function startServer() {
+  try {
+    await connectDatabase();
+    server.listen(env.port, () => {
+      console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
+    });
+  } catch (err) {
+    console.error('Server startup aborted:', sanitizeMongoError(err));
+    process.exit(1);
+  }
+}
 
 const shutdown = (signal) => {
   if (isShuttingDown) {
@@ -20,7 +29,7 @@ const shutdown = (signal) => {
   }
   isShuttingDown = true;
 
-  console.log(`${signal} received. Shutting down HTTP server...`);
+  console.log(`${signal} received. Shutting down gracefully...`);
 
   const forceExitTimer = setTimeout(() => {
     console.error('Forced shutdown after timeout.');
@@ -28,16 +37,35 @@ const shutdown = (signal) => {
   }, 10000);
   forceExitTimer.unref();
 
+  const closeDatabaseAndExit = async (exitCode = 0) => {
+    try {
+      await disconnectDatabase();
+    } catch (dbErr) {
+      console.error('Error while disconnecting MongoDB:', sanitizeMongoError(dbErr));
+      exitCode = 1;
+    } finally {
+      clearTimeout(forceExitTimer);
+      process.exit(exitCode);
+    }
+  };
+
+  if (!server.listening) {
+    closeDatabaseAndExit(0);
+    return;
+  }
+
   server.close((err) => {
-    clearTimeout(forceExitTimer);
     if (err) {
       console.error('Error while closing HTTP server:', err);
-      process.exit(1);
+      closeDatabaseAndExit(1);
+      return;
     }
     console.log('HTTP server closed cleanly.');
-    process.exit(0);
+    closeDatabaseAndExit(0);
   });
 };
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+
+startServer();

@@ -41,14 +41,27 @@ const envSchema = z
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
-    // Reserved for Phase 4 (MongoDB) and Phase 5 (JWT) — optional during Phase 3
+    // MongoDB configuration (Phase 4)
     MONGODB_URI: z.preprocess(
       emptyToUndefined,
       z
         .string()
+        .trim()
         .regex(/^mongodb(\+srv)?:\/\//, 'MONGODB_URI must start with mongodb:// or mongodb+srv://')
         .optional()
     ),
+    MONGODB_DB_NAME: z
+      .string()
+      .trim()
+      .min(1, 'MONGODB_DB_NAME must not be empty')
+      .max(64, 'MONGODB_DB_NAME must be 64 characters or fewer')
+      .regex(/^[a-zA-Z0-9_-]+$/, 'MONGODB_DB_NAME may only contain letters, numbers, underscores, and hyphens')
+      .default('community_forum'),
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(5000),
+    MONGODB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
+    MONGODB_MAX_RETRIES: z.coerce.number().int().min(0).max(10).default(3),
+    MONGODB_RETRY_DELAY_MS: z.coerce.number().int().min(100).max(30000).default(2000),
+    // Reserved for Phase 5 (JWT)
     JWT_SECRET: z.preprocess(
       emptyToUndefined,
       z
@@ -64,6 +77,13 @@ const envSchema = z
         code: 'custom',
         path: ['CLIENT_URL'],
         message: 'CLIENT_URL is required in production mode.',
+      });
+    }
+    if (data.NODE_ENV === 'production' && !data.MONGODB_URI) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MONGODB_URI'],
+        message: 'MONGODB_URI is required in production mode.',
       });
     }
   });
@@ -93,6 +113,14 @@ export const env = {
   rateLimitMax: data.RATE_LIMIT_MAX,
   authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
   mongodbUri: data.MONGODB_URI || '',
+  mongodb: {
+    uri: data.MONGODB_URI || '',
+    dbName: data.MONGODB_DB_NAME,
+    serverSelectionTimeoutMS: data.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
+    connectTimeoutMS: data.MONGODB_CONNECT_TIMEOUT_MS,
+    maxRetries: data.MONGODB_MAX_RETRIES,
+    retryDelayMs: data.MONGODB_RETRY_DELAY_MS,
+  },
   jwtSecret: data.JWT_SECRET || '',
   jwtExpiresIn: data.JWT_EXPIRES_IN,
 };
