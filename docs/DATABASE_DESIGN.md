@@ -52,9 +52,9 @@ All models use safe compilation (`mongoose.models.<Name> || mongoose.model('<Nam
 - `discussion` (`ObjectId` ref `Discussion`, required), `author` (`ObjectId` ref `User`, required), `parentComment` (`ObjectId` ref `Comment`, default `null`), `content` (1–2000 chars), `likes`, `likeCount`, `isDeleted`, `editedAt`.
 - **Indexes:** `{ discussion: 1, parentComment: 1, createdAt: 1 }`, `{ author: 1, createdAt: -1 }`.
 
-### 3.5 `Message` (`Message.model.js`)
-- `conversationKey` (`String`, required), `sender` (`ObjectId` ref `User`, required), `recipient` (`ObjectId` ref `User`, required), `content` (1–4000 chars), `deliveredAt`, `readAt`.
-- **Indexes:** `{ conversationKey: 1, createdAt: 1 }`, `{ recipient: 1, readAt: 1 }`.
+### 3.5 `Message` (`Message.model.js` — Extended Phase 8 Task 1)
+- `conversationKey` (`String`, required, canonical `<userA>:<userB>` sorted ObjectIds), `sender` (`ObjectId` ref `User`, required), `recipient` (`ObjectId` ref `User`, required), `content` (1–4000 chars), `clientMessageId` (`String`, optional, max 100 chars, idempotency key), `status` (`'sent' | 'delivered' | 'read'`, default `'sent'`), `deliveredAt`, `readAt`.
+- **Indexes:** `{ conversationKey: 1, createdAt: 1 }`, `{ recipient: 1, readAt: 1 }`, `{ sender: 1, createdAt: -1 }`, `{ recipient: 1, createdAt: -1 }`, unique partial `{ conversationKey: 1, sender: 1, clientMessageId: 1 }` (`partialFilterExpression: { clientMessageId: { $type: 'string' } }`).
 
 ### 3.6 `Notification` (`Notification.model.js`)
 - `recipient` (`ObjectId` ref `User`, required), `actor` (`ObjectId` ref `User`, nullable), `type` (`'comment' | 'reply' | 'like' | 'message' | 'community' | 'system'`), `message` (max 300), `entityType` (`'Discussion' | 'Comment' | 'Community' | 'Message' | null`), `entityId` (`ObjectId`, nullable), `isRead`, `readAt`.

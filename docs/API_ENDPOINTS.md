@@ -62,7 +62,11 @@
 | `DELETE` | `/api/v1/discussions/:discussionId/comments/:commentId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionCommentParamSchema)` | Soft-delete a comment or reply (author, moderator, or admin; decrements `Discussion.commentCount` atomically once; preserves active replies) | Implemented (Phase 7 Task 3) |
 
 ### 2.5 Conversation & Message Routes
-*Pending implementation.*
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/conversations` | `requireAuth` | List 1:1 conversations accessible to the authenticated user with peer public profile, online status, last message, and unread count | Implemented (Phase 8 Task 1) |
+| `GET` | `/api/v1/conversations/:conversationKey` | `requireAuth`, `validate(conversationKeyParamSchema)` | Retrieve metadata for an authorized 1:1 conversation | Implemented (Phase 8 Task 1) |
+| `GET` | `/api/v1/conversations/:conversationKey/messages` | `requireAuth`, `validate(conversationKeyParamSchema, listMessagesQuerySchema)` | Retrieve paginated message history (`page`, `limit` `1–50` default `30`) in chronological order (`createdAt: 1, _id: 1`) | Implemented (Phase 8 Task 1) |
 
 ### 2.6 Notification Routes
 *Pending implementation.*

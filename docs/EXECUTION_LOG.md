@@ -334,3 +334,12 @@
     6. Desktop & mobile responsive layouts passed with no application-related browser console errors.
   - Retained known limitations `P6-01` (cross-account browser authorization not manually tested; only one verified account available) and `P7-01` (non-transactional comment soft delete and `Discussion.commentCount` decrement).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8 (Task 1): Backend Socket.IO Real-Time Chat Implementation
+- **Phase:** Phase 8 — Task 1 (Backend Socket.IO & Conversation APIs)
+- **Actions Performed:**
+  - Extended `Message.model.js` with `clientMessageId`, `status` (`sent` | `delivered` | `read`), sender/recipient listing indexes, and unique partial idempotency index.
+  - Created `chat.validators.js`, `chat.service.js`, `chat.controller.js`, `chat.routes.js` (mounted at `/api/v1/conversations`), and `server/src/sockets/{presence,auth.middleware,index}.js`.
+  - Wired singleton Socket.IO startup (post-MongoDB connect) and graceful shutdown into `server/server.js` using existing `corsOptions`, `HttpOnly` cookie JWT/session auth, event rate limiting, multi-tab presence, throttled typing indicators, and non-regressing delivery/read receipts.
+  - Added `server/tests/chat.test.js`; verified syntax checks on all 10 files, complete backend suite (**76/76** passed, 34 suites, `7.13s`), and `npm --prefix server audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

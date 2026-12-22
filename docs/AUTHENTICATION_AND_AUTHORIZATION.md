@@ -71,3 +71,7 @@
   - Parent comment validation prevents cross-discussion references (`400 INVALID_PARENT_COMMENT`) and replies to soft-deleted comments (`404 COMMENT_NOT_FOUND`).
   - Comment and reply **editing** (`PATCH /:commentId`) is strictly **author-only** (even moderators/admins cannot rewrite another user's comment text).
   - Comment and reply **deletion** (`DELETE /:commentId`) allows the original author OR `moderator`/`admin` roles, reinforced atomically in `findOneAndUpdate`. Both endpoints require `requireAuth`, `requireCsrf`, and `requireVerifiedEmail`.
+- **Socket.IO Authentication & Conversation Authorization (Phase 8 Task 1):**
+  - `server/src/sockets/auth.middleware.js` authenticates handshakes strictly via the `HttpOnly` `access_token` cookie (query-string tokens are ignored/rejected), validating active `Session` and active/non-deleted `User`.
+  - Authenticated identity is bound server-side to `socket.data.user`; client-supplied sender/recipient IDs are never trusted.
+  - All conversation REST and Socket.IO operations validate canonical sorted `conversationKey` participation (`403 FORBIDDEN` for non-participants); delivery/read receipts restrict updates strictly to the intended `recipient`.

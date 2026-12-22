@@ -1,32 +1,56 @@
 # Real-Time Chat and Messaging
 
-> **Document Status:** Initialized (Pre-Implementation)
-> **Last Updated:** 2026-12-18
+> **Document Status:** Active (Phase 8 — Task 1: Backend Socket.IO & Conversation REST APIs Implemented; Frontend Integration Deferred to Task 2)
+> **Last Updated:** 2026-12-22
 
 ---
 
 ## 1. Socket.IO Architecture
 
-### 1.1 Frontend Chat UI Preview (Phase 2)
-- `ChatPage` (`/chat`), `ConversationList`, and `ChatWindow` implement a responsive 1-on-1 messaging interface using `MOCK_CONVERSATIONS` and `MOCK_MESSAGES`.
-- Features implemented as **local UI-only**: conversation search, active conversation switching, unread badge clearing, mock online/offline indicators, empty-message validation, and temporary local message appending.
-- **Socket.IO Server/Client Integration, Persistence, Real Presence & Read Receipts:** *Reserved for Phase 8.*
+### 1.1 Backend Socket.IO Server (Phase 8 Task 1)
+- **Initialization:** `server/src/sockets/index.js` attaches a singleton `Socket.IO` `Server` to the existing Node.js `http.Server` in `server/server.js` after `connectDatabase()` resolves (never creates a second server or multiple instances).
+- **Lifecycle:** `closeSocketServer()` runs cleanly before `disconnectDatabase()` during graceful `SIGTERM`/`SIGINT` shutdown.
+- **Configuration:** Reuses `corsOptions` (`CLIENT_URL`, `credentials: true`), `pingInterval: 25000`, `pingTimeout: 20000`, `maxHttpBufferSize: 64 * 1024` (64KB), and per-socket event rate limiting (`30` events / `10s`).
+- **Authentication:** `server/src/sockets/auth.middleware.js` authenticates handshakes strictly via the existing `HttpOnly` `access_token` cookie (rejects URL query-string tokens), reusing `verifyAccessToken`, active `Session` check, active/non-deleted `User` check, and `sanitizeUser`.
+
+### 1.2 Frontend Chat UI Preview (Phase 2)
+- `ChatPage` (`/chat`), `ConversationList`, and `ChatWindow` remain mock-data previews until **Phase 8 Task 2** connects the frontend Socket.IO client and REST APIs.
 
 ---
 
 ## 2. Socket.IO Events Catalog
 
-| Event Name | Direction | Payload | Description |
+### 2.1 Client → Server Events
+| Event Name | Payload | Auth / Validation | Behavior |
 | :--- | :--- | :--- | :--- |
-| *Pending* | — | — | — |
+| `conversation:join` | `{ conversationKey }` | Zod canonical key + participant check | Joins `conversation:<conversationKey>` room; emits `conversation:joined` or `conversation:rejected` |
+| `conversation:leave` | `{ conversationKey }` | Zod canonical key | Leaves room and clears sender typing state |
+| `message:send` | `{ conversationKey, content (1–4000), clientMessageId? }` | Participant check + active recipient check | Persists to MongoDB first (idempotent via `clientMessageId`), emits `message:new` to room + recipient user room (deduped), emits `message:ack` |
+| `typing:start` | `{ conversationKey }` | Participant check + `400ms` throttle | Emits `typing:start` to other participant only (not persisted) |
+| `typing:stop` | `{ conversationKey }` | Participant check | Clears typing state and emits `typing:stop` to other participant |
+| `message:delivered` | `{ conversationKey, messageId }` | Intended recipient only | Atomically advances `status: 'sent' -> 'delivered'` (never regresses `'read'`); emits `message:receipt` |
+| `message:read` | `{ conversationKey, messageIds? }` | Intended recipient only | Atomically advances `'sent' | 'delivered' -> 'read'`; emits `message:read_receipt` |
+
+### 2.2 Server → Client Events
+| Event Name | Payload | Description |
+| :--- | :--- | :--- |
+| `conversation:joined` | `{ conversationKey }` | Confirms room membership |
+| `conversation:rejected` | `{ conversationKey?, code, message }` | Rejects invalid or unauthorized join |
+| `message:new` | Serialized message object | Delivers newly persisted non-duplicate message |
+| `message:ack` | `{ messageId, clientMessageId, conversationKey, status, duplicate }` | Confirms message persistence to sender |
+| `typing:start` / `typing:stop` | `{ conversationKey, userId }` | Broadcasts typing state to other participant |
+| `message:receipt` | `{ messageId, conversationKey, senderId, recipientId, status, deliveredAt }` | Broadcasts delivery acknowledgment |
+| `message:read_receipt` | `{ conversationKey, readerId, peerId, modifiedCount, readAt }` | Broadcasts read receipt |
+| `presence:update` | `{ userId, isOnline, lastSeenAt }` | Broadcasts first-connect online / last-disconnect offline transitions |
+| `chat:error` | `{ code, message }` | Sanitized operational/validation/rate-limit error |
 
 ---
 
-## 3. Private Conversations & Message Delivery
+## 3. Private Conversations, Rooms & Message Lifecycle
 
-*To be documented as private messaging is implemented:*
-- Conversation creation and participant lookup (1-on-1 / group)
-- Room naming and joining strategy
-- Message persistence before/during broadcast
-- Delivery acknowledgments, read receipts, and offline message handling
-- Typing indicators and message history pagination
+- **Conversation Key:** Canonical sorted pair of distinct 24-hex ObjectIds (`<smallerId>:<largerId>`).
+- **Rooms:** `conversation:<conversationKey>` for active thread events and `user:<userId>` for per-user multi-tab delivery.
+- **Authorization:** Participant membership is strictly derived from `conversationKey` and server-side `socket.data.user.id` / `req.user.id`. Client-supplied sender/recipient IDs are ignored.
+- **Idempotency:** Unique partial compound index `{ conversationKey: 1, sender: 1, clientMessageId: 1 }` prevents duplicate message writes on retries and concurrent `11000` races.
+- **Status Lifecycle:** `sent` (persisted) → `delivered` (recipient socket ack) → `read` (explicit recipient read ack). Non-regressing atomic updates prevent stale acks from downgrading `read` back to `delivered`.
+- **REST Integration:** `/api/v1/conversations`, `/api/v1/conversations/:conversationKey`, and `/api/v1/conversations/:conversationKey/messages` share `server/src/services/chat.service.js`.
