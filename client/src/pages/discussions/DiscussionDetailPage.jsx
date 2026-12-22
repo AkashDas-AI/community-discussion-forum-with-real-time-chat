@@ -117,6 +117,14 @@ export default function DiscussionDetailPage() {
     );
   }, []);
 
+  const handleCommentDeleted = useCallback(() => {
+    setDiscussion((prev) =>
+      prev
+        ? { ...prev, commentCount: Math.max(0, (prev.commentCount ?? 0) - 1) }
+        : prev
+    );
+  }, []);
+
   const openEditModal = () => {
     if (!discussion) return;
     setEditForm({
@@ -334,6 +342,7 @@ export default function DiscussionDetailPage() {
             discussionId={discussion.id}
             commentCount={discussion.commentCount ?? 0}
             onCommentAdded={handleCommentAdded}
+            onCommentDeleted={handleCommentDeleted}
           />
         </div>
 

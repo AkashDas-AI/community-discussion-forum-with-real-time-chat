@@ -6,6 +6,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingIndicator,
+  Modal,
   SectionHeader,
   Textarea,
 } from '../common/index.js';
@@ -14,16 +15,20 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import {
   createCommentRequest,
   createReplyRequest,
+  deleteCommentRequest,
   formatCommentError,
   listCommentsRequest,
+  updateCommentRequest,
 } from '../../services/commentService.js';
 import {
   COMMENTS_PAGE_LIMIT,
   COMMENT_CONTENT_MAX,
   COMMENT_SORTS,
   appendUniqueComments,
+  applyDeletedComment,
   attachReplyToComment,
   insertCreatedComment,
+  updateCommentInList,
   validateCommentContent,
 } from '../../utils/commentUtils.js';
 
@@ -31,6 +36,7 @@ export default function CommentsSection({
   discussionId,
   commentCount = 0,
   onCommentAdded,
+  onCommentDeleted,
 }) {
   const { user } = useAuth();
   const isAuthenticated = Boolean(user);
@@ -57,6 +63,10 @@ export default function CommentsSection({
   const [commentNotice, setCommentNotice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const requestSeqRef = useRef(0);
 
   // Reset state whenever the active discussion changes
@@ -66,6 +76,8 @@ export default function CommentsSection({
     setCommentError('');
     setCommentNotice('');
     setLoadError('');
+    setDeleteTarget(null);
+    setDeleteError('');
     setPagination({
       page: 1,
       limit: COMMENTS_PAGE_LIMIT,
@@ -185,6 +197,47 @@ export default function CommentsSection({
     [discussionId, onCommentAdded]
   );
 
+  const handleEditSubmit = useCallback(
+    async (commentId, content) => {
+      try {
+        const updated = await updateCommentRequest(discussionId, commentId, content);
+        if (!updated) {
+          return { ok: false, error: 'Unable to confirm updated comment.' };
+        }
+        setComments((prev) => updateCommentInList(prev, updated));
+        setCommentNotice('Comment updated successfully.');
+        return { ok: true };
+      } catch (err) {
+        const parsed = formatCommentError(err, 'Unable to update comment.');
+        return { ok: false, error: parsed.message };
+      }
+    },
+    [discussionId]
+  );
+
+  const handleConfirmDelete = async () => {
+    if (isDeleting || !deleteTarget) return;
+
+    setDeleteError('');
+    setIsDeleting(true);
+    try {
+      const result = await deleteCommentRequest(discussionId, deleteTarget.id);
+      if (!result?.deleted) {
+        setDeleteError('Unable to confirm comment deletion.');
+        return;
+      }
+      setComments((prev) => applyDeletedComment(prev, result));
+      onCommentDeleted?.();
+      setDeleteTarget(null);
+      setCommentNotice('Comment deleted successfully.');
+    } catch (err) {
+      const parsed = formatCommentError(err, 'Unable to delete comment.');
+      setDeleteError(parsed.message);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <section className="space-y-4" aria-label="Comments">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -221,7 +274,9 @@ export default function CommentsSection({
           role="alert"
           className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          <span>Please verify your email address before posting comments or replies.</span>
+          <span>
+            Please verify your email address before posting, editing, or deleting comments.
+          </span>
           <Link
             to="/verify-email"
             className="font-semibold text-[#4F46E5] hover:underline whitespace-nowrap"
@@ -290,8 +345,15 @@ export default function CommentsSection({
             <CommentItem
               key={comment.id}
               comment={comment}
+              currentUser={user}
+              isEmailVerified={isEmailVerified}
               canReply={canPost}
               onSubmitReply={handleReplySubmit}
+              onSubmitEdit={handleEditSubmit}
+              onRequestDelete={(target) => {
+                setDeleteError('');
+                setDeleteTarget(target);
+              }}
             />
           ))}
 
@@ -318,6 +380,59 @@ export default function CommentsSection({
           )}
         </div>
       )}
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!isDeleting) {
+            setDeleteTarget(null);
+            setDeleteError('');
+          }
+        }}
+        title={deleteTarget?.parentComment ? 'Delete Reply' : 'Delete Comment'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#0F172A]">
+            Are you sure you want to delete this{' '}
+            {deleteTarget?.parentComment ? 'reply' : 'comment'}? This action cannot
+            be undone from your account.
+            {!deleteTarget?.parentComment &&
+              ' Existing replies will remain visible beneath a deleted-comment placeholder.'}
+          </p>
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {deleteError}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isDeleting}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteError('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              loading={isDeleting}
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </section>
   );
 }

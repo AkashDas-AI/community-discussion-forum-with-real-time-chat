@@ -99,3 +99,93 @@ export function attachReplyToComment(comments = [], parentCommentId, reply) {
     };
   });
 }
+
+const ELEVATED_ROLES = new Set(['moderator', 'admin']);
+
+export const DELETED_COMMENT_TEXT = '[This comment has been deleted]';
+
+export function canEditComment(comment, user) {
+  if (!comment || !user || comment.isDeleted) return false;
+  const authorId = comment.author?.id;
+  return Boolean(authorId && String(authorId) === String(user.id));
+}
+
+export function canDeleteComment(comment, user) {
+  if (!comment || !user || comment.isDeleted) return false;
+  const authorId = comment.author?.id;
+  if (authorId && String(authorId) === String(user.id)) {
+    return true;
+  }
+  return ELEVATED_ROLES.has(user.role);
+}
+
+export function updateCommentInList(comments = [], updatedComment) {
+  if (!updatedComment) return comments;
+  const targetId = String(updatedComment.id);
+
+  return comments.map((comment) => {
+    if (String(comment.id) === targetId) {
+      return {
+        ...comment,
+        ...updatedComment,
+        replies: Array.isArray(comment.replies) ? comment.replies : [],
+      };
+    }
+
+    const replies = Array.isArray(comment.replies) ? comment.replies : [];
+    if (replies.some((r) => String(r.id) === targetId)) {
+      return {
+        ...comment,
+        replies: replies.map((r) =>
+          String(r.id) === targetId ? { ...r, ...updatedComment } : r
+        ),
+      };
+    }
+
+    return comment;
+  });
+}
+
+export function applyDeletedComment(
+  comments = [],
+  { id, parentComment = null, hasActiveReplies = false } = {}
+) {
+  if (!id) return comments;
+  const targetId = String(id);
+
+  if (parentComment) {
+    return comments.map((comment) => {
+      if (String(comment.id) !== String(parentComment)) return comment;
+      return {
+        ...comment,
+        replies: (comment.replies || []).filter((r) => String(r.id) !== targetId),
+      };
+    });
+  }
+
+  return comments.flatMap((comment) => {
+    if (String(comment.id) !== targetId) return [comment];
+    const replies = Array.isArray(comment.replies) ? comment.replies : [];
+    if (hasActiveReplies || replies.length > 0) {
+      return [
+        {
+          ...comment,
+          author: {
+            id: null,
+            fullName: 'Deleted User',
+            username: 'deleted_user',
+            role: 'user',
+            isOnline: false,
+          },
+          content: DELETED_COMMENT_TEXT,
+          likeCount: 0,
+          isLikedByCurrentUser: false,
+          isDeleted: true,
+          editedAt: null,
+          replies,
+        },
+      ];
+    }
+    return [];
+  });
+}

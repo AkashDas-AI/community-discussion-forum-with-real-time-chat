@@ -1,5 +1,11 @@
 import { Router } from 'express';
-import { create, list, reply } from '../controllers/comment.controller.js';
+import {
+  create,
+  list,
+  remove,
+  reply,
+  update,
+} from '../controllers/comment.controller.js';
 import { requireAuth, requireVerifiedEmail } from '../middleware/auth.middleware.js';
 import { requireCsrf } from '../middleware/csrf.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
@@ -34,6 +40,22 @@ router.post(
   requireVerifiedEmail,
   validate({ params: discussionCommentParamSchema, body: createCommentSchema }),
   reply
+);
+
+router.patch(
+  '/:commentId',
+  requireCsrf,
+  requireVerifiedEmail,
+  validate({ params: discussionCommentParamSchema, body: createCommentSchema }),
+  update
+);
+
+router.delete(
+  '/:commentId',
+  requireCsrf,
+  requireVerifiedEmail,
+  validate({ params: discussionCommentParamSchema }),
+  remove
 );
 
 export default router;

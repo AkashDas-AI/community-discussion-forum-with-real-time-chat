@@ -58,6 +58,8 @@
 | `GET` | `/api/v1/discussions/:discussionId/comments` | `requireAuth`, `validate(discussionIdParamSchema, listCommentsQuerySchema)` | Retrieve paginated top-level comments (`oldest`/`newest`, default `20`, max `50`) with chronologically sorted 1-level replies; excludes soft-deleted comments | Implemented (Phase 7 Task 1) |
 | `POST` | `/api/v1/discussions/:discussionId/comments` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionIdParamSchema, createCommentSchema)` | Create a top-level comment on an active discussion; increments `Discussion.commentCount` atomically | Implemented (Phase 7 Task 1) |
 | `POST` | `/api/v1/discussions/:discussionId/comments/:commentId/replies` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionCommentParamSchema, createCommentSchema)` | Create a 1-level reply to an active top-level comment belonging to the same discussion | Implemented (Phase 7 Task 1) |
+| `PATCH` | `/api/v1/discussions/:discussionId/comments/:commentId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionCommentParamSchema, createCommentSchema)` | Edit a comment or reply (author-only; sets `editedAt`; atomic `isDeleted: false` guard; does not change `commentCount`) | Implemented (Phase 7 Task 3) |
+| `DELETE` | `/api/v1/discussions/:discussionId/comments/:commentId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionCommentParamSchema)` | Soft-delete a comment or reply (author, moderator, or admin; decrements `Discussion.commentCount` atomically once; preserves active replies) | Implemented (Phase 7 Task 3) |
 
 ### 2.5 Conversation & Message Routes
 *Pending implementation.*

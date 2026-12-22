@@ -294,3 +294,12 @@
   - Replaced Phase 6 comment placeholder inside `DiscussionDetailPage.jsx` with `CommentsSection`, updating `commentCount` locally without double-counting.
   - Added `client/tests/commentUtils.test.js` (**6/6** passed); verified complete frontend suite (**17/17** passed, `149ms`), Vite production build (`155 modules`, `2.36s`), and dual `npm audit` (`0 vulnerabilities` each).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 7 (Task 3): Comment Management & Security Refinement
+- **Phase:** Phase 7 — Task 3 (Comment Editing & Soft Deletion)
+- **Actions Performed:**
+  - Implemented `PATCH /api/v1/discussions/:discussionId/comments/:commentId` (author-only atomic edit, sets `editedAt`) and `DELETE /api/v1/discussions/:discussionId/comments/:commentId` (author/mod/admin atomic soft delete, decrements `commentCount` once, preserves active replies).
+  - Updated `listComments` and `serializeComment` to show safe `[This comment has been deleted]` placeholders for deleted parent comments with active replies while hiding childless deleted comments and deleted replies.
+  - Integrated inline editors (`Save`/`Cancel`) and delete confirmation `Modal` across `CommentItem.jsx`, `CommentsSection.jsx`, `commentService.js`, `commentUtils.js`, and `DiscussionDetailPage.jsx`.
+  - Expanded backend and frontend tests; verified **61/61** backend tests (`6.91s`), **20/20** frontend tests (`153ms`), Vite production build (`155 modules`, `2.24s`), and dual `npm audit` (`0 vulnerabilities` each).
+- **Push Status:** Not pushed (no Git remote configured).

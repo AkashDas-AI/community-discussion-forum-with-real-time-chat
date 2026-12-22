@@ -4,6 +4,7 @@ import { sanitizePublicUser } from '../utils/tokens.js';
 
 const AUTHOR_POPULATE_FIELDS =
   'fullName username role headline bio avatarUrl isOnline lastSeenAt createdAt isDeleted';
+const ELEVATED_ROLES = new Set(['moderator', 'admin']);
 
 const SORT_MAP = {
   oldest: { createdAt: 1, _id: 1 },
@@ -23,10 +24,38 @@ const DELETED_AUTHOR_PLACEHOLDER = {
   createdAt: null,
 };
 
+const DELETED_COMMENT_PLACEHOLDER_TEXT = '[This comment has been deleted]';
+
+function canDeleteComment(commentAuthorId, user) {
+  if (!user) return false;
+  if (String(commentAuthorId) === String(user.id)) return true;
+  return ELEVATED_ROLES.has(user.role);
+}
+
 export function serializeComment(commentDoc, currentUserId = null, replies = undefined) {
   if (!commentDoc) return null;
   const obj =
     typeof commentDoc.toObject === 'function' ? commentDoc.toObject() : commentDoc;
+
+  if (obj.isDeleted) {
+    const placeholder = {
+      id: String(obj._id || obj.id),
+      discussion: obj.discussion ? String(obj.discussion) : null,
+      author: { ...DELETED_AUTHOR_PLACEHOLDER },
+      parentComment: obj.parentComment ? String(obj.parentComment) : null,
+      content: DELETED_COMMENT_PLACEHOLDER_TEXT,
+      likeCount: 0,
+      isLikedByCurrentUser: false,
+      isDeleted: true,
+      editedAt: null,
+      createdAt: obj.createdAt || null,
+      updatedAt: obj.updatedAt || null,
+    };
+    if (Array.isArray(replies)) {
+      placeholder.replies = replies;
+    }
+    return placeholder;
+  }
 
   const isAuthorObject =
     obj.author && typeof obj.author === 'object' && obj.author.username;
@@ -48,6 +77,7 @@ export function serializeComment(commentDoc, currentUserId = null, replies = und
     content: obj.content,
     likeCount: typeof obj.likeCount === 'number' ? obj.likeCount : 0,
     isLikedByCurrentUser,
+    isDeleted: false,
     editedAt: obj.editedAt || null,
     createdAt: obj.createdAt || null,
     updatedAt: obj.updatedAt || null,
@@ -150,6 +180,133 @@ export async function createReply({ discussionId, commentId, authorId, content }
   return serializeComment(reply, authorId);
 }
 
+export async function updateComment({ discussionId, commentId, user, content }) {
+  await ensureActiveDiscussion(discussionId);
+
+  const existing = await Comment.findOne({
+    _id: commentId,
+    isDeleted: false,
+  })
+    .select('_id discussion author parentComment')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  if (String(existing.discussion) !== String(discussionId)) {
+    throw new AppError(
+      'Comment does not belong to this discussion.',
+      400,
+      'COMMENT_DISCUSSION_MISMATCH'
+    );
+  }
+
+  if (String(existing.author) !== String(user.id)) {
+    throw new AppError(
+      'Only the comment author can edit this comment.',
+      403,
+      'FORBIDDEN'
+    );
+  }
+
+  const updated = await Comment.findOneAndUpdate(
+    {
+      _id: commentId,
+      discussion: discussionId,
+      author: user.id,
+      isDeleted: false,
+    },
+    {
+      $set: {
+        content,
+        editedAt: new Date(),
+      },
+    },
+    { returnDocument: 'after', runValidators: true }
+  ).populate('author', AUTHOR_POPULATE_FIELDS);
+
+  if (!updated) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  return serializeComment(updated, user.id);
+}
+
+export async function deleteComment({ discussionId, commentId, user }) {
+  await ensureActiveDiscussion(discussionId);
+
+  const existing = await Comment.findOne({
+    _id: commentId,
+    isDeleted: false,
+  })
+    .select('_id discussion author parentComment')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  if (String(existing.discussion) !== String(discussionId)) {
+    throw new AppError(
+      'Comment does not belong to this discussion.',
+      400,
+      'COMMENT_DISCUSSION_MISMATCH'
+    );
+  }
+
+  if (!canDeleteComment(existing.author, user)) {
+    throw new AppError(
+      'You do not have permission to delete this comment.',
+      403,
+      'FORBIDDEN'
+    );
+  }
+
+  const filter = {
+    _id: commentId,
+    discussion: discussionId,
+    isDeleted: false,
+  };
+  if (!ELEVATED_ROLES.has(user.role)) {
+    filter.author = user.id;
+  }
+
+  const deleted = await Comment.findOneAndUpdate(
+    filter,
+    { $set: { isDeleted: true } },
+    { returnDocument: 'after' }
+  ).lean();
+
+  if (!deleted) {
+    throw new AppError('Comment not found.', 404, 'COMMENT_NOT_FOUND');
+  }
+
+  // Decrement exactly once because atomic isDeleted:false -> true succeeded for this caller
+  await Discussion.updateOne(
+    { _id: discussionId, commentCount: { $gt: 0 } },
+    { $inc: { commentCount: -1 } }
+  );
+
+  let hasActiveReplies = false;
+  if (!deleted.parentComment) {
+    const activeReplyCount = await Comment.countDocuments({
+      discussion: discussionId,
+      parentComment: commentId,
+      isDeleted: false,
+    });
+    hasActiveReplies = activeReplyCount > 0;
+  }
+
+  return {
+    id: String(deleted._id),
+    discussion: String(discussionId),
+    parentComment: deleted.parentComment ? String(deleted.parentComment) : null,
+    deleted: true,
+    hasActiveReplies,
+  };
+}
+
 export async function listComments({
   discussionId,
   page = 1,
@@ -159,10 +316,24 @@ export async function listComments({
 }) {
   await ensureActiveDiscussion(discussionId);
 
+  const activeReplyParentIds =
+    typeof Comment.distinct === 'function'
+      ? await Comment.distinct('parentComment', {
+          discussion: discussionId,
+          parentComment: { $ne: null },
+          isDeleted: false,
+        })
+      : [];
+
   const topLevelFilter = {
     discussion: discussionId,
     parentComment: null,
-    isDeleted: false,
+    $or: [
+      { isDeleted: false },
+      ...(activeReplyParentIds.length > 0
+        ? [{ _id: { $in: activeReplyParentIds } }]
+        : []),
+    ],
   };
 
   const sortSpec = SORT_MAP[sort] || SORT_MAP.oldest;

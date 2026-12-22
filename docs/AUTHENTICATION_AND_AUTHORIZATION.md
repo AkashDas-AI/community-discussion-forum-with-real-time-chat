@@ -69,3 +69,5 @@
   - Comment and reply creation (`POST /`, `POST /:commentId/replies`) enforce both `requireCsrf` and `requireVerifiedEmail`.
   - Author identity is derived strictly from `req.user.id`, never from request payloads.
   - Parent comment validation prevents cross-discussion references (`400 INVALID_PARENT_COMMENT`) and replies to soft-deleted comments (`404 COMMENT_NOT_FOUND`).
+  - Comment and reply **editing** (`PATCH /:commentId`) is strictly **author-only** (even moderators/admins cannot rewrite another user's comment text).
+  - Comment and reply **deletion** (`DELETE /:commentId`) allows the original author OR `moderator`/`admin` roles, reinforced atomically in `findOneAndUpdate`. Both endpoints require `requireAuth`, `requireCsrf`, and `requireVerifiedEmail`.

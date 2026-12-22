@@ -49,3 +49,18 @@ export async function createReplyRequest(discussionId, commentId, content) {
   );
   return data?.data?.reply || null;
 }
+
+export async function updateCommentRequest(discussionId, commentId, content) {
+  const { data } = await api.patch(
+    `/discussions/${encodeURIComponent(discussionId)}/comments/${encodeURIComponent(commentId)}`,
+    { content }
+  );
+  return data?.data?.comment || null;
+}
+
+export async function deleteCommentRequest(discussionId, commentId) {
+  const { data } = await api.delete(
+    `/discussions/${encodeURIComponent(discussionId)}/comments/${encodeURIComponent(commentId)}`
+  );
+  return data?.data || null;
+}

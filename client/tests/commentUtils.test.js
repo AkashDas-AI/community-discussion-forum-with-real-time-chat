@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  DELETED_COMMENT_TEXT,
   appendUniqueComments,
+  applyDeletedComment,
   attachReplyToComment,
   buildListCommentsParams,
+  canDeleteComment,
+  canEditComment,
   insertCreatedComment,
   resolveCommentAuthor,
+  updateCommentInList,
   validateCommentContent,
 } from '../src/utils/commentUtils.js';
 
@@ -100,5 +105,52 @@ describe('commentUtils', () => {
     // Duplicate reply skipped
     const deduped = attachReplyToComment(updated, 'c1', { id: 'r2' });
     assert.deepEqual(deduped[0].replies.map((r) => r.id), ['r1', 'r2']);
+  });
+
+  it('enforces edit (author-only) and delete (author/mod/admin) permissions and skips deleted items', () => {
+    const comment = { id: 'c1', author: { id: 'u1' }, isDeleted: false };
+    const deleted = { id: 'c2', author: { id: 'u1' }, isDeleted: true };
+
+    assert.equal(canEditComment(comment, { id: 'u1', role: 'user' }), true);
+    assert.equal(canEditComment(comment, { id: 'u2', role: 'moderator' }), false);
+    assert.equal(canEditComment(deleted, { id: 'u1', role: 'user' }), false);
+
+    assert.equal(canDeleteComment(comment, { id: 'u1', role: 'user' }), true);
+    assert.equal(canDeleteComment(comment, { id: 'u2', role: 'user' }), false);
+    assert.equal(canDeleteComment(comment, { id: 'u2', role: 'moderator' }), true);
+    assert.equal(canDeleteComment(comment, { id: 'u2', role: 'admin' }), true);
+    assert.equal(canDeleteComment(deleted, { id: 'u2', role: 'admin' }), false);
+  });
+
+  it('updates top-level comments and replies immutably on edit', () => {
+    const list = [
+      { id: 'c1', content: 'Old', replies: [{ id: 'r1', content: 'Old reply' }] },
+    ];
+    const editedTop = updateCommentInList(list, { id: 'c1', content: 'New', editedAt: '2026-12-22' });
+    assert.equal(editedTop[0].content, 'New');
+    assert.equal(editedTop[0].replies.length, 1);
+
+    const editedReply = updateCommentInList(editedTop, { id: 'r1', content: 'New reply' });
+    assert.equal(editedReply[0].replies[0].content, 'New reply');
+    assert.equal(list[0].replies[0].content, 'Old reply');
+  });
+
+  it('removes childless deleted comments, replaces parent with placeholder when replies exist, and removes deleted replies', () => {
+    const withReplies = [
+      { id: 'c1', content: 'Parent', replies: [{ id: 'r1', content: 'Child' }] },
+      { id: 'c2', content: 'Alone', replies: [] },
+    ];
+
+    const removedAlone = applyDeletedComment(withReplies, { id: 'c2', hasActiveReplies: false });
+    assert.deepEqual(removedAlone.map((c) => c.id), ['c1']);
+
+    const placeholderParent = applyDeletedComment(removedAlone, { id: 'c1', hasActiveReplies: true });
+    assert.equal(placeholderParent[0].isDeleted, true);
+    assert.equal(placeholderParent[0].content, DELETED_COMMENT_TEXT);
+    assert.equal(placeholderParent[0].author.id, null);
+    assert.equal(placeholderParent[0].replies.length, 1);
+
+    const removedReply = applyDeletedComment(placeholderParent, { id: 'r1', parentComment: 'c1' });
+    assert.deepEqual(removedReply[0].replies, []);
   });
 });

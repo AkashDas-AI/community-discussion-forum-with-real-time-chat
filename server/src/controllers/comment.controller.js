@@ -1,7 +1,9 @@
 import {
   createComment,
   createReply,
+  deleteComment,
   listComments,
+  updateComment,
 } from '../services/comment.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -63,6 +65,48 @@ export async function reply(req, res, next) {
       statusCode: 201,
       message: 'Reply posted successfully.',
       data: { reply: createdReply },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function update(req, res, next) {
+  try {
+    const { discussionId, commentId } = req.validated?.params || req.params;
+    const { content } = req.validated?.body || req.body;
+
+    const comment = await updateComment({
+      discussionId,
+      commentId,
+      user: req.user,
+      content,
+    });
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Comment updated successfully.',
+      data: { comment },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function remove(req, res, next) {
+  try {
+    const { discussionId, commentId } = req.validated?.params || req.params;
+
+    const result = await deleteComment({
+      discussionId,
+      commentId,
+      user: req.user,
+    });
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Comment deleted successfully.',
+      data: result,
     });
   } catch (err) {
     return next(err);

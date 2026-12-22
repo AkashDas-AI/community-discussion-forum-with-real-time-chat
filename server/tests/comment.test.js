@@ -4,13 +4,17 @@ import { Comment, Discussion } from '../src/models/index.js';
 import {
   createComment,
   createReply,
+  deleteComment,
   listComments,
   serializeComment,
+  updateComment,
 } from '../src/services/comment.service.js';
 import {
   create as createController,
   list as listController,
+  remove as removeController,
   reply as replyController,
+  update as updateController,
 } from '../src/controllers/comment.controller.js';
 import {
   createCommentSchema,
@@ -312,6 +316,7 @@ describe('Comment and reply service flows', () => {
 
   it('lists paginated top-level comments with grouped replies, excludes deleted, and handles deleted authors', async () => {
     const origDiscFindOne = Discussion.findOne;
+    const origCommentDistinct = Comment.distinct;
     const origCommentFind = Comment.find;
     const origCommentCount = Comment.countDocuments;
     const capturedFilters = [];
@@ -319,6 +324,7 @@ describe('Comment and reply service flows', () => {
 
     try {
       Discussion.findOne = mockActiveDiscussion(true);
+      Comment.distinct = async () => [COMMENT_ID];
       Comment.find = (filter) => {
         capturedFilters.push(filter);
         const isTopLevel = filter.parentComment === null;
@@ -344,9 +350,10 @@ describe('Comment and reply service flows', () => {
                   discussion: DISC_ID,
                   parentComment: null,
                   author: makeFakeAuthor({ isDeleted: true }),
-                  content: 'Top-level comment from deleted author',
+                  content: 'Secret original text',
+                  isDeleted: true,
                   likes: [],
-                  likeCount: 0,
+                  likeCount: 5,
                 },
               ]);
             }
@@ -374,10 +381,12 @@ describe('Comment and reply service flows', () => {
         currentUserId: USER_ID,
       });
 
-      assert.equal(capturedFilters[0].isDeleted, false);
+      assert.ok(Array.isArray(capturedFilters[0].$or));
       assert.equal(capturedFilters[1].isDeleted, false);
       assert.deepEqual(capturedSort, { createdAt: -1, _id: -1 });
       assert.equal(result.items.length, 1);
+      assert.equal(result.items[0].isDeleted, true);
+      assert.equal(result.items[0].content, '[This comment has been deleted]');
       assert.equal(result.items[0].author.fullName, 'Deleted User');
       assert.equal(result.items[0].author.id, null);
       assert.equal(result.items[0].replies.length, 1);
@@ -392,7 +401,194 @@ describe('Comment and reply service flows', () => {
       });
     } finally {
       Discussion.findOne = origDiscFindOne;
+      Comment.distinct = origCommentDistinct;
       Comment.find = origCommentFind;
+      Comment.countDocuments = origCommentCount;
+    }
+  });
+
+  it('edits comments/replies author-only atomically and blocks unauthorized or mismatched updates', async () => {
+    const origDiscFindOne = Discussion.findOne;
+    const origCommentFindOne = Comment.findOne;
+    const origCommentFindOneAndUpdate = Comment.findOneAndUpdate;
+
+    const OTHER_USER = '507f1f77bcf86cd799439099';
+    let capturedFilter = null;
+
+    try {
+      Discussion.findOne = mockActiveDiscussion(true);
+
+      // Missing/deleted comment
+      Comment.findOne = () => ({ select: () => ({ lean: async () => null }) });
+      await assert.rejects(
+        () =>
+          updateComment({
+            discussionId: DISC_ID,
+            commentId: COMMENT_ID,
+            user: { id: USER_ID, role: 'user' },
+            content: 'Updated',
+          }),
+        (err) => err.statusCode === 404 && err.code === 'COMMENT_NOT_FOUND'
+      );
+
+      // Discussion mismatch
+      Comment.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: COMMENT_ID,
+            discussion: OTHER_DISC_ID,
+            author: USER_ID,
+            parentComment: null,
+          }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          updateComment({
+            discussionId: DISC_ID,
+            commentId: COMMENT_ID,
+            user: { id: USER_ID, role: 'user' },
+            content: 'Updated',
+          }),
+        (err) => err.statusCode === 400 && err.code === 'COMMENT_DISCUSSION_MISMATCH'
+      );
+
+      // Non-author (even moderator) cannot edit another user's comment
+      Comment.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: COMMENT_ID,
+            discussion: DISC_ID,
+            author: USER_ID,
+            parentComment: null,
+          }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          updateComment({
+            discussionId: DISC_ID,
+            commentId: COMMENT_ID,
+            user: { id: OTHER_USER, role: 'moderator' },
+            content: 'Hijacked edit',
+          }),
+        (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
+      );
+
+      // Author edit succeeds with atomic filter & sets editedAt
+      Comment.findOneAndUpdate = (filter, update) => {
+        capturedFilter = filter;
+        assert.ok(update.$set.editedAt instanceof Date);
+        return {
+          populate: async () => ({
+            _id: COMMENT_ID,
+            discussion: DISC_ID,
+            parentComment: null,
+            author: makeFakeAuthor(),
+            content: update.$set.content,
+            isDeleted: false,
+            editedAt: update.$set.editedAt,
+            likes: [],
+            likeCount: 0,
+          }),
+        };
+      };
+
+      const edited = await updateComment({
+        discussionId: DISC_ID,
+        commentId: COMMENT_ID,
+        user: { id: USER_ID, role: 'user' },
+        content: 'Edited content',
+      });
+      assert.deepEqual(capturedFilter, {
+        _id: COMMENT_ID,
+        discussion: DISC_ID,
+        author: USER_ID,
+        isDeleted: false,
+      });
+      assert.equal(edited.content, 'Edited content');
+      assert.ok(edited.editedAt instanceof Date);
+      assert.equal(edited.author.email, undefined);
+    } finally {
+      Discussion.findOne = origDiscFindOne;
+      Comment.findOne = origCommentFindOne;
+      Comment.findOneAndUpdate = origCommentFindOneAndUpdate;
+    }
+  });
+
+  it('soft-deletes atomically, allows author/mod/admin, preserves replies, and decrements commentCount once', async () => {
+    const origDiscFindOne = Discussion.findOne;
+    const origDiscUpdateOne = Discussion.updateOne;
+    const origCommentFindOne = Comment.findOne;
+    const origCommentFindOneAndUpdate = Comment.findOneAndUpdate;
+    const origCommentCount = Comment.countDocuments;
+
+    const OTHER_USER = '507f1f77bcf86cd799439099';
+    let decCalls = 0;
+
+    try {
+      Discussion.findOne = mockActiveDiscussion(true);
+      Discussion.updateOne = async (filter, update) => {
+        assert.deepEqual(filter, { _id: DISC_ID, commentCount: { $gt: 0 } });
+        assert.deepEqual(update, { $inc: { commentCount: -1 } });
+        decCalls += 1;
+        return { matchedCount: 1 };
+      };
+      Comment.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: COMMENT_ID,
+            discussion: DISC_ID,
+            author: USER_ID,
+            parentComment: null,
+          }),
+        }),
+      });
+
+      // Unauthorized ordinary user rejected
+      await assert.rejects(
+        () =>
+          deleteComment({
+            discussionId: DISC_ID,
+            commentId: COMMENT_ID,
+            user: { id: OTHER_USER, role: 'user' },
+          }),
+        (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
+      );
+      assert.equal(decCalls, 0);
+
+      // Moderator can soft-delete parent comment while preserving active replies
+      Comment.findOneAndUpdate = () => ({
+        lean: async () => ({ _id: COMMENT_ID, parentComment: null, isDeleted: true }),
+      });
+      Comment.countDocuments = async () => 2;
+
+      const modDelete = await deleteComment({
+        discussionId: DISC_ID,
+        commentId: COMMENT_ID,
+        user: { id: OTHER_USER, role: 'moderator' },
+      });
+      assert.equal(modDelete.deleted, true);
+      assert.equal(modDelete.hasActiveReplies, true);
+      assert.equal(decCalls, 1);
+
+      // Concurrent/repeated delete returns 404 and does NOT decrement again
+      Comment.findOneAndUpdate = () => ({ lean: async () => null });
+      await assert.rejects(
+        () =>
+          deleteComment({
+            discussionId: DISC_ID,
+            commentId: COMMENT_ID,
+            user: { id: USER_ID, role: 'user' },
+          }),
+        (err) => err.statusCode === 404 && err.code === 'COMMENT_NOT_FOUND'
+      );
+      assert.equal(decCalls, 1);
+    } finally {
+      Discussion.findOne = origDiscFindOne;
+      Discussion.updateOne = origDiscUpdateOne;
+      Comment.findOne = origCommentFindOne;
+      Comment.findOneAndUpdate = origCommentFindOneAndUpdate;
       Comment.countDocuments = origCommentCount;
     }
   });
@@ -403,22 +599,26 @@ describe('Comment and reply service flows', () => {
 });
 
 describe('Comment controller response contracts', () => {
-  it('returns 201 on create/reply and 200 with meta.pagination on list', async () => {
+  it('returns 201 on create/reply and 200 on list/update/remove', async () => {
     const origDiscFindOne = Discussion.findOne;
     const origDiscUpdateOne = Discussion.updateOne;
     const origCommentFindOne = Comment.findOne;
     const origCommentCreate = Comment.create;
+    const origCommentDistinct = Comment.distinct;
     const origCommentFind = Comment.find;
+    const origCommentFindOneAndUpdate = Comment.findOneAndUpdate;
     const origCommentCount = Comment.countDocuments;
 
     try {
       Discussion.findOne = mockActiveDiscussion(true);
       Discussion.updateOne = async () => ({ matchedCount: 1 });
+      Comment.distinct = async () => [];
       Comment.findOne = () => ({
         select: () => ({
           lean: async () => ({
             _id: COMMENT_ID,
             discussion: DISC_ID,
+            author: USER_ID,
             parentComment: null,
           }),
         }),
@@ -449,6 +649,24 @@ describe('Comment controller response contracts', () => {
         then(resolve) {
           return resolve([]);
         },
+      });
+      Comment.findOneAndUpdate = (_filter, update) => ({
+        populate: async () => ({
+          _id: COMMENT_ID,
+          discussion: DISC_ID,
+          parentComment: null,
+          author: makeFakeAuthor(),
+          content: update.$set.content || 'Edited',
+          isDeleted: Boolean(update.$set.isDeleted),
+          editedAt: update.$set.editedAt || null,
+          likes: [],
+          likeCount: 0,
+        }),
+        lean: async () => ({
+          _id: COMMENT_ID,
+          parentComment: null,
+          isDeleted: true,
+        }),
       });
       Comment.countDocuments = async () => 0;
 
@@ -500,12 +718,47 @@ describe('Comment controller response contracts', () => {
       assert.equal(listRes.statusCode, 200);
       assert.deepEqual(listRes.body.data.comments, []);
       assert.equal(listRes.body.meta.pagination.totalItems, 0);
+
+      const updateRes = createMockRes();
+      await updateController(
+        {
+          user: { id: USER_ID, role: 'user' },
+          validated: {
+            params: { discussionId: DISC_ID, commentId: COMMENT_ID },
+            body: { content: 'Edited!' },
+          },
+        },
+        updateRes,
+        (err) => {
+          throw err;
+        }
+      );
+      assert.equal(updateRes.statusCode, 200);
+      assert.equal(updateRes.body.data.comment.content, 'Edited!');
+
+      const removeRes = createMockRes();
+      await removeController(
+        {
+          user: { id: USER_ID, role: 'user' },
+          validated: {
+            params: { discussionId: DISC_ID, commentId: COMMENT_ID },
+          },
+        },
+        removeRes,
+        (err) => {
+          throw err;
+        }
+      );
+      assert.equal(removeRes.statusCode, 200);
+      assert.equal(removeRes.body.data.deleted, true);
     } finally {
       Discussion.findOne = origDiscFindOne;
       Discussion.updateOne = origDiscUpdateOne;
       Comment.findOne = origCommentFindOne;
       Comment.create = origCommentCreate;
+      Comment.distinct = origCommentDistinct;
       Comment.find = origCommentFind;
+      Comment.findOneAndUpdate = origCommentFindOneAndUpdate;
       Comment.countDocuments = origCommentCount;
     }
   });
