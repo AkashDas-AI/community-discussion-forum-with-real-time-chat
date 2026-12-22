@@ -175,3 +175,11 @@
   - Created frontend `VerifyEmailPage`, `ForgotPasswordPage`, and `ResetPasswordPage`, updated `AppRoutes`, `LoginPage`, `AuthContext`, `authService`, and added an unverified-email banner in `AppLayout`.
   - Verified **22/22** unit tests (`auth.test.js` + `verification.test.js`), frontend build (`147 modules`, `2.05s`), and `npm --prefix server audit` (`0 vulnerabilities`). Real SMTP delivery awaits user credentials.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 (Task 2 Hardening): SMTP Enumeration Protection & Transactional Reset
+- **Phase:** Phase 5 — Task 2 Security Hardening
+- **Actions Performed:**
+  - Hardened `resendVerificationEmail` and `requestPasswordReset` in `server/src/services/auth.service.js` to catch SMTP delivery errors (logging only error code) and return identical generic `"request has been processed"` responses across unknown, delivery-failure, and success paths.
+  - Wrapped `resetPasswordWithToken` in a MongoDB transaction (`mongoose.startSession()` → `withTransaction()`) so token consumption, password update, token cleanup, and session revocation commit or roll back atomically.
+  - Updated `server/tests/verification.test.js` and verified **22/22** tests pass, frontend build passes (`147 modules`, `2.29s`), and `npm --prefix server audit` reports `0 vulnerabilities`.
+- **Push Status:** Not pushed (no Git remote configured).
