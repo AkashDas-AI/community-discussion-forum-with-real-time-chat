@@ -1,6 +1,6 @@
 # API Endpoints
 
-> **Document Status:** Active (Phase 7 — Discussions, Comments & Replies Integrated)
+> **Document Status:** Active (Phase 8 — Chat, Presence, Member Discovery & Conversation Initiation Complete)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -64,7 +64,9 @@
 ### 2.5 Conversation & Message Routes
 | Method | Path | Middleware | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/users` | `requireAuth`, `validate(listUsersQuerySchema)` | Paginated member discovery (`page`, `limit` `1–30`, escaped regex search `q` over `fullName`/`username`); excludes self/deleted/inactive; returns public fields only + live `isOnline` | Implemented (Phase 8 Task 3) |
 | `GET` | `/api/v1/conversations` | `requireAuth` | List 1:1 conversations accessible to the authenticated user with peer public profile, online status, last message, and unread count | Implemented (Phase 8 Task 1) |
+| `POST` | `/api/v1/conversations` | `requireAuth`, `requireCsrf`, `validate(initiateConversationSchema)` | Initiate or retrieve an existing canonical 1:1 conversation with an active recipient (rejects self-conversations) | Implemented (Phase 8 Task 3) |
 | `GET` | `/api/v1/conversations/:conversationKey` | `requireAuth`, `validate(conversationKeyParamSchema)` | Retrieve metadata for an authorized 1:1 conversation | Implemented (Phase 8 Task 1) |
 | `GET` | `/api/v1/conversations/:conversationKey/messages` | `requireAuth`, `validate(conversationKeyParamSchema, listMessagesQuerySchema)` | Retrieve paginated message history (`page`, `limit` `1–50` default `30`) in chronological order (`createdAt: 1, _id: 1`) | Implemented (Phase 8 Task 1) |
 

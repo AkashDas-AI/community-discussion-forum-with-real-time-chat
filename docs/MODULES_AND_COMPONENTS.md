@@ -20,7 +20,8 @@
 | Discussion Validators | `server/src/validators/discussion.validators.js` | Zod 4 schemas for discussion ObjectIds, create/update payloads, and list query parameters | Implemented (Phase 6 Task 1) |
 | Discussion Service / Controller / Routes | `server/src/{services,controllers,routes}/discussion.*.js` | `/api/v1/discussions` CRUD, soft delete, search/filter/sort/pagination, ownership & role authorization, and public author serialization | Implemented (Phase 6 Task 1) |
 | Comment Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/comment.*.js` | `/api/v1/discussions/:discussionId/comments` create, 1-level replies, paginated listing, author-only edit (`PATCH`), author/mod/admin soft delete (`DELETE`), deleted-parent placeholders, and atomic `commentCount` updates | Implemented (Phase 7 Tasks 1 & 3) |
-| Chat Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/chat.*.js` | `/api/v1/conversations` REST endpoints, canonical 1:1 conversation auth, message persistence, idempotency, delivery/read receipts | Implemented (Phase 8 Task 1) |
+| Chat Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/chat.*.js` | `/api/v1/conversations` REST endpoints (`GET`, `POST` initiate, metadata, messages), canonical 1:1 conversation auth, message persistence, idempotency, delivery/read receipts | Implemented (Phase 8 Tasks 1 & 3) |
+| User Discovery Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/user.*.js` | `/api/v1/users` paginated member discovery with escaped regex search, public-only serialization, and live online status | Implemented (Phase 8 Task 3) |
 | Socket.IO Server / Auth / Presence | `server/src/sockets/{index,auth.middleware,presence}.js` | Singleton Socket.IO server attached to HTTP server, HttpOnly-cookie handshake auth, multi-tab in-memory presence, typing throttle, rate limiting, and real-time events | Implemented (Phase 8 Task 1) |
 | API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
 | Application Error Class | `server/src/utils/AppError.js` | Operational error class carrying `statusCode`, `code`, and optional `details` | Implemented |
@@ -77,6 +78,7 @@
 | `CommunityCard` | `client/src/components/communities/CommunityCard.jsx` | Community discovery card with gradient header, member count, and client-side Join/Leave toggle | Implemented (Mock Data) |
 | `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable live conversation list with peer presence indicators, last message, unread badges, and loading/error/empty states | Implemented (Phase 8 Task 2) |
 | `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, connection badge, typing indicator, delivery/read/retry statuses, earlier-messages pagination, and composer | Implemented (Phase 8 Task 2) |
+| `NewConversationModal` | `client/src/components/chat/NewConversationModal.jsx` | Debounced member-discovery dialog (`GET /api/v1/users`) initiating canonical 1:1 conversations (`POST /api/v1/conversations`) | Implemented (Phase 8 Task 3) |
 
 ### 2.4 Routing, Pages & Mock Data (`client/src/routes/`, `client/src/pages/`, `client/src/data/`)
 | File | Route | Responsibility | Status |

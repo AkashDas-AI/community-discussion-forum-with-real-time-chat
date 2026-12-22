@@ -16,8 +16,7 @@
 ### 1.2 Frontend Socket.IO Client Integration (Phase 8 Task 2)
 - **Socket Manager:** `client/src/sockets/socketClient.js` manages a singleton `socket.io-client` connection using `withCredentials: true` (HttpOnly cookie auth, zero JWTs in JS or query params), `autoConnect: false`, and reconnection backoff. Uses `VITE_SOCKET_URL` or derives the origin from `VITE_API_URL`.
 - **REST & Utils:** `client/src/services/chatService.js` integrates `/api/v1/conversations` REST endpoints (`AbortController` support); `client/src/utils/chatUtils.js` provides `clientMessageId` generation, chronological merging/dedup, non-regressing `pending`/`failed`/`sent`/`delivered`/`read` status transitions, presence updates, and unread counters.
-- **UI Components:** `ChatPage.jsx`, `ConversationList.jsx`, and `ChatWindow.jsx` are fully migrated off `MOCK_CONVERSATIONS`/`MOCK_MESSAGES`, supporting real-time messaging, safe retry with preserved `clientMessageId`, room join/leave switching, debounced typing indicators, presence badges, read/delivery receipts, and reconnect reconciliation.
-- **Deferred Requirement:** Starting a **new** 1:1 conversation from the UI requires a member-discovery REST endpoint (e.g., `GET /api/v1/users`), which is not yet implemented in the backend.
+- **UI Components:** `ChatPage.jsx` (lazy-loaded in `AppRoutes.jsx` to code-split `socket.io-client` into a `65.24 kB` chunk), `ConversationList.jsx`, `ChatWindow.jsx`, and `NewConversationModal.jsx` are fully migrated off `MOCK_CONVERSATIONS`/`MOCK_MESSAGES`, supporting real-time messaging, safe retry with preserved `clientMessageId`, member discovery & new 1:1 conversation initiation (`GET /api/v1/users`, `POST /api/v1/conversations`), room join/leave switching, debounced typing indicators, presence badges, read/delivery receipts, and reconnect reconciliation.
 
 ---
 

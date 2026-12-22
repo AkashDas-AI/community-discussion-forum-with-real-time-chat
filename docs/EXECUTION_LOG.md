@@ -352,3 +352,13 @@
   - Added `client/tests/chatUtils.test.js` (**6/6** passed); verified complete frontend suite (**26/26** passed, 5 suites, `809ms`), Vite production build (`187 modules`, `2.46s`), and `npm --prefix client audit` (`0 vulnerabilities`).
   - Deferred starting a brand-new conversation (`P8-01`) pending a member-discovery REST API.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8 (Task 3): Member Discovery, New Conversation Support & Refinement
+- **Phase:** Phase 8 — Task 3 (Resolving `P8-01` & Final Testing)
+- **Actions Performed:**
+  - Implemented `GET /api/v1/users` (`user.{validators,service,controller,routes}.js`) for paginated, regex-escaped member discovery returning public fields + live `isOnline`, excluding self/deleted/inactive accounts.
+  - Implemented `POST /api/v1/conversations` (`initiateConversation`, CSRF-protected, rejects self-conversations and unavailable targets, reuses canonical `<userA>:<userB>` keys with zero extra collections).
+  - Created `client/src/services/userService.js` and `NewConversationModal.jsx`; wired `New Chat` button and `upsertConversation` into `ConversationList.jsx` and `ChatPage.jsx`.
+  - Lazy-loaded `ChatPage` in `AppRoutes.jsx`, splitting `socket.io-client` into a `65.24 kB` chunk and eliminating Vite's 500 kB chunk warning (`index` reduced to `440.10 kB`).
+  - Added `server/tests/user.test.js` and expanded `chat.test.js`/`chatUtils.test.js`; verified **80/80** backend tests (`7.43s`), **26/26** frontend tests (`339ms`), Vite build (`190 modules`, `3.12s`), and dual `npm audit` (`0 vulnerabilities` each). Resolved `P8-01`.
+- **Push Status:** Not pushed (no Git remote configured).

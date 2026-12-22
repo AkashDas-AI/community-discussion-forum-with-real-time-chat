@@ -75,3 +75,5 @@
   - `server/src/sockets/auth.middleware.js` authenticates handshakes strictly via the `HttpOnly` `access_token` cookie (query-string tokens are ignored/rejected), validating active `Session` and active/non-deleted `User`.
   - Authenticated identity is bound server-side to `socket.data.user`; client-supplied sender/recipient IDs are never trusted.
   - All conversation REST and Socket.IO operations validate canonical sorted `conversationKey` participation (`403 FORBIDDEN` for non-participants); delivery/read receipts restrict updates strictly to the intended `recipient`.
+  - Member discovery (`GET /api/v1/users`) requires `requireAuth`, excludes self/deleted/inactive accounts, searches only `fullName`/`username` (escaped regex), and returns strictly `sanitizePublicUser` fields.
+  - Initiating a conversation (`POST /api/v1/conversations`) requires `requireAuth` + `requireCsrf`, rejects self-conversations (`400`), and verifies the target user is active and non-deleted (`404`).
