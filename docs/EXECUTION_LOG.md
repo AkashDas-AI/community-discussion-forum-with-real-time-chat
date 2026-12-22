@@ -467,3 +467,12 @@
   - Updated `PROJECT_OVERVIEW.md` and `DEBUGGING_AND_KNOWN_ISSUES.md` headers to reflect Phase 10 completion while preserving all existing known limitations (`P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, `P8-05`, `P9-01`, `P9-02`, `P10-01`).
   - No application source code modified; Phase 11 not started.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-23 — Phase 11 (Task 2): Standardized Test Scripts & Express HTTP Integration Tests
+- **Phase:** Phase 11 — Task 2 (Task 3 Socket.IO integration testing not started)
+- **Actions Performed:**
+  - Verified Node.js `v22.23.2` native support for `node --test tests/*.test.js` and `--experimental-test-coverage`.
+  - Added `test` and `test:coverage` scripts to `server/package.json` and `client/package.json`, plus `test:server`, `test:client`, `test`, and `test:coverage` to root `package.json`.
+  - Created `server/tests/httpIntegration.test.js` (13 integration tests using ephemeral `listen(0)` + native `fetch`, zero new deps, zero production code changes) covering health/readiness (`200`/`503`), Helmet headers, trusted/untrusted CORS headers, malformed JSON (`400 INVALID_JSON`), oversized payload (`413 PAYLOAD_TOO_LARGE`), `404 ROUTE_NOT_FOUND`, production stack/message suppression, `401` on protected routes, `403 INVALID_CSRF_TOKEN`, draft-7 `RateLimit` header, and isolated `429` API/auth rate-limit envelopes.
+  - Verified `npm test` (**109/109** backend + **37/37** frontend = **146/146** passed), `npm run test:coverage` (backend `89.29%` lines, frontend `97.98%` lines), Vite build (`196 modules`, `2.58s`), and dual `npm audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

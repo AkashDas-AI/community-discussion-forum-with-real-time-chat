@@ -11,6 +11,10 @@
     "dev:server": "npm --prefix server run dev",
     "start:server": "npm --prefix server run start",
     "build:client": "npm --prefix client run build",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test": "npm run test:server && npm run test:client",
+    "test:coverage": "npm --prefix server run test:coverage && npm --prefix client run test:coverage",
     "seed:discussions": "node scripts/seed-discussions.js",
     "seed:comments": "node scripts/seed-comments.js"
   }
