@@ -17,7 +17,8 @@
 | P8-02 | Presence Horizontal Scaling | Info | In-memory presence tracking (`server/src/sockets/presence.js`) supports a single Node.js instance only. Multi-instance horizontal scaling requires a shared adapter/store (e.g., Redis Pub/Sub / `@socket.io/redis-adapter`). | Limitation |
 | P8-03 | Frontend Component DOM Tests | Info | Automated frontend tests use Node's built-in `node:test` runner for pure utilities and socket lifecycle logic; React component DOM-rendering tests are not installed. | Limitation |
 | P8-04 | Multi-Tab Sender Preview Sync | Info | `message:edit` and `message:delete` broadcast to `conversation:<key>` and `user:<recipientId>`. A sender's own second browser tab that is open to `/chat` without joining that conversation room may not receive live preview updates until refresh. | Limitation |
-| P8-05 | Deleted Unread Count | Info | Soft-deleted messages retain `readAt: null`, so `listConversations` and `getConversationMetadata` still include an unread deleted message in `unreadCount` until the recipient opens the thread. | Limitation |
+| P8-05 | Deleted Unread Count | Info | Soft-deleted messages retain `readAt: null`, so `listConversations` and `getConversationMetadata` still include an unread deleted message in `unreadCount` until the recipient opens the thread. (Dashboard `stats.unreadMessages` excludes `isDeleted: true`.) | Limitation |
+| P9-01 | Communities & Notifications Pending | Info | `CommunitiesPage` and `CommunityDetailPage` remain mock-data previews; `Topbar` notification bell shows an honest Phase 10 placeholder after removing `MOCK_NOTIFICATIONS`. | Expected |
 | P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---

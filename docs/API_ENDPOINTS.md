@@ -1,6 +1,6 @@
 # API Endpoints
 
-> **Document Status:** Active (Phase 8 — Chat, Presence, Member Discovery & Conversation Initiation Complete)
+> **Document Status:** Active (Phase 9 — Dashboard Summary Endpoint Added)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -72,5 +72,10 @@
 | `PATCH` | `/api/v1/conversations/:conversationKey/messages/:messageId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(conversationMessageParamSchema, editMessageBodySchema)` | Edit sender's own non-deleted message (`1–4000` trimmed chars); preserves `createdAt`, sets `editedAt`, broadcasts `message:updated` | Implemented (Phase 8 Enhancements) |
 | `DELETE` | `/api/v1/conversations/:conversationKey/messages/:messageId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(conversationMessageParamSchema)` | Soft-delete sender's own message (`isDeleted: true`, `deletedAt`, overwrites `content` with `'This message was deleted'`); broadcasts `message:deleted` | Implemented (Phase 8 Enhancements) |
 
-### 2.6 Notification Routes
-*Pending implementation.*
+### 2.6 Dashboard Route
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/dashboard` | `requireAuth` | Return scoped user/community stats (`totalDiscussions`, `userDiscussions`, `totalComments`, `userComments`, `activeMembers`, `unreadMessages`, `conversationCount`), `recentDiscussions` (max 5), `topDiscussions` (max 3), `recentActivity` (max 5 active-thread comments), and `recentConversations` (max 3, redacted previews) | Implemented (Phase 9) |
+
+### 2.7 Notification Routes
+*Pending implementation (Phase 10).*

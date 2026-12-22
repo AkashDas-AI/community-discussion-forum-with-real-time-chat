@@ -1,6 +1,6 @@
 # Modules and Components
 
-> **Document Status:** Active (Phase 6 — Discussion Management Integrated)
+> **Document Status:** Active (Phase 9 — Real-Data Dashboard & Navigation Polish Implemented)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -23,6 +23,7 @@
 | Chat Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/chat.*.js` | `/api/v1/conversations` REST endpoints (`GET`, `POST` initiate, metadata, messages), canonical 1:1 conversation auth, message persistence, idempotency, delivery/read receipts | Implemented (Phase 8 Tasks 1 & 3) |
 | User Discovery Validators / Service / Controller / Routes | `server/src/{validators,services,controllers,routes}/user.*.js` | `/api/v1/users` paginated member discovery with escaped regex search, public-only serialization, and live online status | Implemented (Phase 8 Task 3) |
 | Socket.IO Server / Auth / Presence | `server/src/sockets/{index,auth.middleware,presence}.js` | Singleton Socket.IO server attached to HTTP server, HttpOnly-cookie handshake auth, multi-tab in-memory presence, typing throttle, rate limiting, and real-time events | Implemented (Phase 8 Task 1) |
+| Dashboard Service / Controller / Routes | `server/src/{services,controllers,routes}/dashboard.*.js` | `GET /api/v1/dashboard` authenticated summary aggregating scoped counts, recent/top discussions, recent active-thread comments, and top 3 conversations with redacted previews | Implemented (Phase 9) |
 | API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
 | Application Error Class | `server/src/utils/AppError.js` | Operational error class carrying `statusCode`, `code`, and optional `details` | Implemented |
 | Validation Middleware | `server/src/middleware/validate.middleware.js` | Reusable Zod 4 `safeParseAsync` middleware for `params`, `query`, and `body` | Implemented |
@@ -64,8 +65,8 @@
 ### 2.2 Application Layout & Navigation (`client/src/components/layout/` & `client/src/layouts/`)
 | Component / Layout | Path | Responsibility | Status |
 | :--- | :--- | :--- | :--- |
-| `Sidebar` | `client/src/components/layout/Sidebar.jsx` | Fixed desktop sidebar + mobile slide-over drawer with main navigation & CTA | Implemented |
-| `Topbar` | `client/src/components/layout/Topbar.jsx` | Sticky glassmorphic top bar with search, chat link, notifications & user menu | Implemented |
+| `Sidebar` | `client/src/components/layout/Sidebar.jsx` | Fixed desktop sidebar + mobile slide-over drawer (`Escape` close) with main navigation, CTA & live user verification status | Implemented (Phase 9 Polished) |
+| `Topbar` | `client/src/components/layout/Topbar.jsx` | Sticky glassmorphic top bar with discussion search, chat link, honest Phase 10 notification placeholder & user menu | Implemented (Phase 9 Polished) |
 | `AppLayout` | `client/src/layouts/AppLayout.jsx` | Shared authenticated-area shell wrapping `Sidebar`, `Topbar`, and `<Outlet />` | Implemented |
 | `AuthLayout` | `client/src/layouts/AuthLayout.jsx` | Standalone centered card layout for `/login` and `/register` | Implemented |
 
@@ -77,7 +78,8 @@
 | `CommentsSection` | `client/src/components/comments/CommentsSection.jsx` | Loads/paginates/sorts comments, hosts comment composer with email-verification banner, handles replies and loading/error/empty states | Implemented (Phase 7 Task 2) |
 | `CommunityCard` | `client/src/components/communities/CommunityCard.jsx` | Community discovery card with gradient header, member count, and client-side Join/Leave toggle | Implemented (Mock Data) |
 | `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable live conversation list with peer presence indicators, last message, unread badges, and loading/error/empty states | Implemented (Phase 8 Task 2) |
-| `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, connection badge, typing indicator, delivery/read/retry statuses, earlier-messages pagination, and composer | Implemented (Phase 8 Task 2) |
+| `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, connection badge, typing indicator, delivery/read/retry statuses, earlier-messages pagination, inline edit, delete confirmation & composer | Implemented (Phase 8 Enhanced) |
+| `DashboardPage` | `client/src/pages/dashboard/DashboardPage.jsx` | Live Bento Grid dashboard consuming `GET /api/v1/dashboard` (`dashboardService.js`, `dashboardUtils.js`) with skeletons, error retry, empty states, real stats, recent/top discussions, comment activity & conversations | Implemented (Phase 9) |
 | `NewConversationModal` | `client/src/components/chat/NewConversationModal.jsx` | Debounced member-discovery dialog (`GET /api/v1/users`) initiating canonical 1:1 conversations (`POST /api/v1/conversations`) | Implemented (Phase 8 Task 3) |
 
 ### 2.4 Routing, Pages & Mock Data (`client/src/routes/`, `client/src/pages/`, `client/src/data/`)

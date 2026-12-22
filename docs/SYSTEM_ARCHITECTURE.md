@@ -1,7 +1,7 @@
 # System Architecture
 
-> **Document Status:** Active (Phase 1 — Foundation Established)
-> **Last Updated:** 2026-12-18
+> **Document Status:** Active (Phase 9 — Real-Data Dashboard Integrated)
+> **Last Updated:** 2026-12-22
 
 ---
 
@@ -26,7 +26,8 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 - **Authentication Flow (Phase 5 Task 1):** Frontend Axios (`client/src/services/api.js`) sends HttpOnly cookies (`withCredentials: true`) and double-submit `X-CSRF-Token` headers on mutating requests. `requireAuth` validates both the JWT access token and the active non-revoked MongoDB `Session` (`sid`). `POST /api/v1/auth/refresh` performs atomic token rotation and revokes the session `familyId` on reuse.
 - **Health Check:** `GET /api/v1/health` and `GET /api/health` report liveness (`200`). `GET /api/v1/health/ready` and `GET /api/health/ready` report readiness (`200` when MongoDB connected, `503 DATABASE_NOT_READY` otherwise).
 - **Database Lifecycle (Phase 4):** `server/server.js` connects to MongoDB via `server/src/config/database.js` (`mongoose@9.13.6`) before binding `server.listen()`, and disconnects MongoDB after `server.close()` during graceful shutdown.
-- **Socket.IO Connection:** Planned for Phase 8.
+- **Dashboard Data Flow (Phase 9):** `DashboardPage` requests `GET /api/v1/dashboard` via `dashboardService.js` (`AbortController` + sequence guard). `dashboard.service.js` executes parallel read-only Mongoose queries (`Discussion`, `Comment`, `Message`, `User`) and reuses `listConversations` to return scoped counts, recent/top discussions, active-thread comment activity, and redacted top conversations in one round-trip.
+- **Socket.IO Connection (Phase 8):** Singleton `socket.io` server attached to `http.createServer(app)` with `HttpOnly` cookie auth and explicit `Origin` CSWSH validation (`allowRequest: verifySocketOrigin`).
 
 ---
 

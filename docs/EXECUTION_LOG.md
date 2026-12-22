@@ -409,3 +409,13 @@
   - Explicitly documented as **Not Manually Tested**: immediate chat permission unlock after completing email verification (one real verified account and one unverified test account without a verified Gmail account; covered by automated tests for verification enforcement and live `emailVerified` check).
   - Retained known limitations `P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, and `P8-05` in `DEBUGGING_AND_KNOWN_ISSUES.md` without marking them resolved.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 9: Dashboard & UI Polishing
+- **Phase:** Phase 9 — Implementation (Closure review & manual browser verification pending)
+- **Actions Performed:**
+  - Created `server/src/{services,controllers,routes}/dashboard.*.js` and mounted `GET /api/v1/dashboard` (`requireAuth`) aggregating scoped counts, recent/top discussions, recent active-thread comments, and redacted top 3 conversations via parallel Mongoose queries.
+  - Created `client/src/utils/dashboardUtils.js` and `client/src/services/dashboardService.js` (`AbortController` support).
+  - Replaced all mock data in `DashboardPage.jsx` with real-data Bento Grid stats, profile summary, recent/most-discussed discussions, recent community comment activity, recent conversations, quick actions, loading skeletons, error retry, and empty states.
+  - Polished `Sidebar.jsx` (real user role/verification footer + `Escape` key handler for mobile drawer) and `Topbar.jsx` (removed `MOCK_NOTIFICATIONS` in favor of honest Phase 10 placeholder; clarified discussion search label).
+  - Added `server/tests/dashboard.test.js` (**3/3** passed) and `client/tests/dashboardUtils.test.js` (**4/4** passed); verified **88/88** backend tests, **31/31** frontend tests, Vite build (`192 modules`, `2.65s`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).
