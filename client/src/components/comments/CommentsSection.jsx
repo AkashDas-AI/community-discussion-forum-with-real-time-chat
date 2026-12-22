@@ -227,6 +227,12 @@ export default function CommentsSection({
         return;
       }
       setComments((prev) => applyDeletedComment(prev, result));
+      if (!result.parentComment && !result.hasActiveReplies) {
+        setPagination((prev) => ({
+          ...prev,
+          totalItems: Math.max(0, prev.totalItems - 1),
+        }));
+      }
       onCommentDeleted?.();
       setDeleteTarget(null);
       setCommentNotice('Comment deleted successfully.');

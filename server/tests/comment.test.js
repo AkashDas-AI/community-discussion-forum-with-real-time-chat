@@ -509,6 +509,35 @@ describe('Comment and reply service flows', () => {
       assert.equal(edited.content, 'Edited content');
       assert.ok(edited.editedAt instanceof Date);
       assert.equal(edited.author.email, undefined);
+
+      // Reply editing by author succeeds and never touches Discussion.commentCount
+      let countTouched = false;
+      const origDiscUpdateOne = Discussion.updateOne;
+      Discussion.updateOne = async () => {
+        countTouched = true;
+      };
+      try {
+        Comment.findOne = () => ({
+          select: () => ({
+            lean: async () => ({
+              _id: REPLY_ID,
+              discussion: DISC_ID,
+              author: USER_ID,
+              parentComment: COMMENT_ID,
+            }),
+          }),
+        });
+        const editedReply = await updateComment({
+          discussionId: DISC_ID,
+          commentId: REPLY_ID,
+          user: { id: USER_ID, role: 'user' },
+          content: 'Edited reply content',
+        });
+        assert.equal(editedReply.content, 'Edited reply content');
+        assert.equal(countTouched, false);
+      } finally {
+        Discussion.updateOne = origDiscUpdateOne;
+      }
     } finally {
       Discussion.findOne = origDiscFindOne;
       Comment.findOne = origCommentFindOne;
@@ -584,6 +613,30 @@ describe('Comment and reply service flows', () => {
         (err) => err.statusCode === 404 && err.code === 'COMMENT_NOT_FOUND'
       );
       assert.equal(decCalls, 1);
+
+      // Admin soft-deleting a reply decrements count once and sets hasActiveReplies=false
+      Comment.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: REPLY_ID,
+            discussion: DISC_ID,
+            author: USER_ID,
+            parentComment: COMMENT_ID,
+          }),
+        }),
+      });
+      Comment.findOneAndUpdate = () => ({
+        lean: async () => ({ _id: REPLY_ID, parentComment: COMMENT_ID, isDeleted: true }),
+      });
+      const adminReplyDelete = await deleteComment({
+        discussionId: DISC_ID,
+        commentId: REPLY_ID,
+        user: { id: OTHER_USER, role: 'admin' },
+      });
+      assert.equal(adminReplyDelete.deleted, true);
+      assert.equal(adminReplyDelete.parentComment, COMMENT_ID);
+      assert.equal(adminReplyDelete.hasActiveReplies, false);
+      assert.equal(decCalls, 2);
     } finally {
       Discussion.findOne = origDiscFindOne;
       Discussion.updateOne = origDiscUpdateOne;

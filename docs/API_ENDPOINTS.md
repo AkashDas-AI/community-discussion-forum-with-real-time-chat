@@ -1,6 +1,6 @@
 # API Endpoints
 
-> **Document Status:** Active (Phase 6 — Discussion CRUD Integrated)
+> **Document Status:** Active (Phase 7 — Discussions, Comments & Replies Integrated)
 > **Last Updated:** 2026-12-22
 
 ---

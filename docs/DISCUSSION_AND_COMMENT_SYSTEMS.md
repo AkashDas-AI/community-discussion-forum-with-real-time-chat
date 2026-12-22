@@ -1,6 +1,6 @@
 # Discussion and Comment Systems
 
-> **Document Status:** Active (Phase 6 — Discussion CRUD Implemented; Comments Deferred to Phase 7)
+> **Document Status:** Active (Phase 7 — Discussions, Comments & Replies Implemented)
 > **Last Updated:** 2026-12-22
 
 ---
