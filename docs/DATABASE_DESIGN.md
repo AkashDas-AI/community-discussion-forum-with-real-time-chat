@@ -64,6 +64,11 @@ All models use safe compilation (`mongoose.models.<Name> || mongoose.model('<Nam
 - `user` (`ObjectId` ref `User`, required), `familyId` (`String`, required), `refreshTokenHash` (`String`, required, unique, **`select: false`**), `expiresAt` (`Date`, required), `isRevoked` (`Boolean`, default `false`), `revokedAt` (`Date`, nullable), `lastUsedAt` (`Date`).
 - **Indexes:** unique `refreshTokenHash`, `{ user: 1, isRevoked: 1 }`, `{ familyId: 1 }`, TTL `{ expiresAt: 1 }` (`expireAfterSeconds: 0`).
 
+### 3.8 `AuthToken` (`AuthToken.model.js` — Phase 5 Task 2)
+- `user` (`ObjectId` ref `User`, required), `type` (`'email_verification' | 'password_reset'`), `tokenHash` (`String`, required, unique, **`select: false`**), `expiresAt` (`Date`, required), `consumedAt` (`Date`, nullable).
+- **Indexes:** unique `tokenHash`, `{ user: 1, type: 1, consumedAt: 1 }`, TTL `{ expiresAt: 1 }` (`expireAfterSeconds: 0`).
+- **Note:** `User` extended with `emailVerified` (`Boolean`, default `false`) and `emailVerifiedAt` (`Date`, nullable).
+
 ---
 
 ## 4. MongoDB Atlas Setup Guide

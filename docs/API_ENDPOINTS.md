@@ -32,6 +32,11 @@
 | `POST` | `/api/v1/auth/logout` | `requireCsrf` | Revoke current session and clear cookies | Implemented |
 | `POST` | `/api/v1/auth/logout-all` | `requireAuth`, `requireCsrf` | Revoke all active sessions for current user | Implemented |
 | `GET` | `/api/v1/auth/me` | `requireAuth` | Return sanitized authenticated user | Implemented |
+| `POST` | `/api/v1/auth/verify-email` | `authRateLimiter`, `validate(verifyEmailSchema)` | Verify email via single-use token | Implemented |
+| `POST` | `/api/v1/auth/resend-verification` | `authRateLimiter`, `validate(resendVerificationSchema)` | Resend verification link (generic response; `503` if SMTP unset) | Implemented |
+| `GET` | `/api/v1/auth/verification-status` | `requireAuth` | Return `emailVerified` and `emailVerifiedAt` | Implemented |
+| `POST` | `/api/v1/auth/forgot-password` | `authRateLimiter`, `validate(forgotPasswordSchema)` | Request single-use reset link (generic response; `503` if SMTP unset) | Implemented |
+| `POST` | `/api/v1/auth/reset-password` | `authRateLimiter`, `validate(resetPasswordSchema)` | Atomically reset password & revoke all active sessions | Implemented |
 
 ### 2.3 Discussion Routes
 *Pending implementation.*

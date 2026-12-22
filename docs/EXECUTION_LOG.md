@@ -165,3 +165,13 @@
   - Integrated frontend `api.js` (Axios with single-flight refresh queue & CSRF header), `authService.js`, `AuthContext.jsx` (`BroadcastChannel` cross-tab logout), `ProtectedRoute`/`GuestRoute`, `LoginPage`, `RegisterPage` (with `username`), and `Topbar` logout controls.
   - Verified **11/11** automated tests (`node --test server/tests/auth.test.js`), frontend build (`144 modules`, `2.46s`), and `npm --prefix server audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 (Task 2): Email Verification & Password Recovery
+- **Phase:** Phase 5 — Task 2 (Email Verification & Password Recovery)
+- **Actions Performed:**
+  - Installed `nodemailer` (`0 vulnerabilities`), added SMTP & token expiry Zod 4 settings in `env.js`, updated `server/.env.example`, and added blank SMTP defaults to gitignored `server/.env`.
+  - Extended `User` model (`emailVerified`, `emailVerifiedAt`), added `AuthToken` model (hashed single-use tokens, TTL index), and implemented `email.service.js`.
+  - Added `requireVerifiedEmail` middleware, Zod 4 schemas, and `/verify-email`, `/resend-verification`, `/verification-status`, `/forgot-password`, and `/reset-password` endpoints (atomic token consumption, generic responses, session revocation on password reset).
+  - Created frontend `VerifyEmailPage`, `ForgotPasswordPage`, and `ResetPasswordPage`, updated `AppRoutes`, `LoginPage`, `AuthContext`, `authService`, and added an unverified-email banner in `AppLayout`.
+  - Verified **22/22** unit tests (`auth.test.js` + `verification.test.js`), frontend build (`147 modules`, `2.05s`), and `npm --prefix server audit` (`0 vulnerabilities`). Real SMTP delivery awaits user credentials.
+- **Push Status:** Not pushed (no Git remote configured).

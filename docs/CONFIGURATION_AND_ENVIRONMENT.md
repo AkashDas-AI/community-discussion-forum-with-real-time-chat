@@ -26,6 +26,7 @@
 | `socket.io` | `4.8.4` | Real-time WebSocket server |
 | `helmet` | `8.3.1` | HTTP security headers |
 | `express-rate-limit` | `7.5.1` | Request rate limiting |
+| `nodemailer` | `8.0.x` (latest installed) | SMTP email delivery for verification and password recovery (installed Phase 5 Task 2) |
 | `cookie-parser` | `1.4.7` | Parses HttpOnly authentication and CSRF cookies in Express (installed Phase 5 Task 1) |
 | `zod` | `4.6.7` | Schema-based environment and request validation (upgraded from `3.25.76` in Phase 3 Task 2) |
 | `nodemon` (dev) | `3.1.11` | Auto-reload development server (downgraded from `3.1.14` via `npm audit fix` to resolve `minimatch` advisory) |
@@ -83,3 +84,5 @@
 | `COOKIE_DOMAIN` | Server | No | Optional cookie domain |
 | `VITE_API_URL` | Client | No | Backend API base URL (default `http://localhost:5000/api/v1`) |
 | `VITE_CSRF_COOKIE_NAME` | Client | No | CSRF cookie name read by Axios (default `csrf_token`) |
+| `EMAIL_VERIFICATION_EXPIRES_IN` / `PASSWORD_RESET_EXPIRES_IN` | Server | No | Token lifetimes (`24h` / `30m` defaults) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Server | Optional (Dev) | SMTP credentials for email verification & password recovery (`503` if unset) |

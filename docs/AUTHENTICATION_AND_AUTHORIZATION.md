@@ -30,4 +30,15 @@
 
 - **Middleware:** `requireAuth` (verifies access token, active session, and existing user) and `requireRole(...allowedRoles)` (RBAC guard).
 - **Frontend:** Centralized Axios client (`client/src/services/api.js`) with `withCredentials: true`, automatic `X-CSRF-Token` attachment, and single-flight `401` refresh queue; `AuthContext.jsx` with session restore and `BroadcastChannel` cross-tab logout sync; `ProtectedRoute` and `GuestRoute` guards wrapping `AppRoutes.jsx`.
-- **Deferred (Subsequent Phase 5 Tasks):** Email verification, forgot/reset password, change email/password, account deletion/deactivation.
+- **Deferred (Subsequent Phase 5 Tasks):** Change email, change password, account deletion/deactivation.
+
+---
+
+## 4. Email Verification & Password Recovery (Phase 5 Task 2)
+
+- **`User` fields:** `emailVerified` (`Boolean`, default `false`) and `emailVerifiedAt` (`Date`, default `null`).
+- **`AuthToken` model:** Single-use hashed tokens (`tokenHash` `select: false`, unique, TTL `expireAfterSeconds: 0`) for `'email_verification'` (`24h` default) and `'password_reset'` (`30m` default). Issuing a new token invalidates prior unused tokens of the same type for that user.
+- **Email Service (`email.service.js`):** Nodemailer SMTP transport configured via optional `SMTP_*` env vars. Returns `503 EMAIL_SERVICE_UNAVAILABLE` when unconfigured (never fakes success or logs raw tokens) and `502 EMAIL_DELIVERY_FAILED` on SMTP errors.
+- **Verification Middleware (`requireVerifiedEmail`):** Reusable middleware returning `403 EMAIL_NOT_VERIFIED` for unverified users.
+- **Password Reset Security:** `POST /auth/reset-password` consumes the reset token atomically, hashes the new password with bcrypt (12 rounds), and revokes **all** active `Session` records for the user.
+- **Frontend Pages:** `VerifyEmailPage` (`/verify-email`), `ForgotPasswordPage` (`/forgot-password`), `ResetPasswordPage` (`/reset-password`), "Forgot password?" link in `LoginPage`, and unverified-email banner in `AppLayout`.
