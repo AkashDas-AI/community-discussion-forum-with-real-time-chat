@@ -11,6 +11,7 @@ import {
   SectionHeader,
   Textarea,
 } from '../../components/common/index.js';
+import AccountSecuritySection from '../../components/profile/AccountSecuritySection.jsx';
 import {
   MOCK_COMMENTS,
   MOCK_CURRENT_USER,
@@ -155,6 +156,8 @@ export default function ProfilePage() {
           </section>
         </div>
       </div>
+
+      <AccountSecuritySection />
 
       <Modal
         isOpen={editOpen}

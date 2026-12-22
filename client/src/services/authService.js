@@ -58,3 +58,36 @@ export async function resetPasswordRequest({ token, password }) {
   const { data } = await api.post('/auth/reset-password', { token, password });
   return data;
 }
+
+export async function changePasswordRequest({ currentPassword, newPassword }) {
+  const { data } = await api.post('/auth/change-password', {
+    currentPassword,
+    newPassword,
+  });
+  return data;
+}
+
+export async function changeEmailRequest({ currentPassword, newEmail }) {
+  const { data } = await api.post('/auth/change-email', {
+    currentPassword,
+    newEmail,
+  });
+  return data;
+}
+
+export async function verifyEmailChangeRequest(token) {
+  const { data } = await api.post('/auth/verify-email-change', { token });
+  return data;
+}
+
+export async function deactivateAccountRequest(currentPassword) {
+  const { data } = await api.post('/auth/deactivate', { currentPassword });
+  return data;
+}
+
+export async function deleteAccountRequest({ currentPassword, confirmation }) {
+  const { data } = await api.delete('/auth/account', {
+    data: { currentPassword, confirmation },
+  });
+  return data;
+}

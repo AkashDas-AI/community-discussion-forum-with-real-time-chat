@@ -6,6 +6,7 @@ import AuthLayout from '../layouts/AuthLayout.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
 import RegisterPage from '../pages/auth/RegisterPage.jsx';
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage.jsx';
+import VerifyEmailChangePage from '../pages/auth/VerifyEmailChangePage.jsx';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage.jsx';
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage.jsx';
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx';
@@ -25,6 +26,7 @@ export default function AppRoutes() {
 
       <Route element={<AuthLayout />}>
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/verify-email-change" element={<VerifyEmailChangePage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
