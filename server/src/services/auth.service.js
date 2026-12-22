@@ -19,9 +19,9 @@ import {
 } from './email.service.js';
 
 const GENERIC_RESEND_MESSAGE =
-  'If an unverified account exists for that email, a verification link has been sent.';
+  'If an unverified account exists for that email, a verification request has been processed.';
 const GENERIC_FORGOT_PASSWORD_MESSAGE =
-  'If an account exists for that email, a password reset link has been sent.';
+  'If an account exists for that email, a password reset request has been processed.';
 
 async function issueAuthToken({ userId, type, expiresIn, fallbackMs }) {
   const now = new Date();
@@ -372,11 +372,18 @@ export async function resendVerificationEmail(email) {
     fallbackMs: 24 * 60 * 60 * 1000,
   });
 
-  await sendVerificationEmail({
-    to: user.email,
-    fullName: user.fullName,
-    token: rawToken,
-  });
+  try {
+    await sendVerificationEmail({
+      to: user.email,
+      fullName: user.fullName,
+      token: rawToken,
+    });
+  } catch (err) {
+    console.error(
+      '[AuthService] Verification email delivery failed:',
+      err?.code || 'EMAIL_DELIVERY_FAILED'
+    );
+  }
 
   return { message: GENERIC_RESEND_MESSAGE };
 }
@@ -404,11 +411,18 @@ export async function requestPasswordReset(email) {
     fallbackMs: 30 * 60 * 1000,
   });
 
-  await sendPasswordResetEmail({
-    to: user.email,
-    fullName: user.fullName,
-    token: rawToken,
-  });
+  try {
+    await sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.fullName,
+      token: rawToken,
+    });
+  } catch (err) {
+    console.error(
+      '[AuthService] Password reset email delivery failed:',
+      err?.code || 'EMAIL_DELIVERY_FAILED'
+    );
+  }
 
   return { message: GENERIC_FORGOT_PASSWORD_MESSAGE };
 }
@@ -416,48 +430,56 @@ export async function requestPasswordReset(email) {
 export async function resetPasswordWithToken({ token, password }) {
   const tokenHash = hashToken(token);
   const now = new Date();
-
-  const tokenDoc = await AuthToken.findOneAndUpdate(
-    {
-      tokenHash,
-      type: 'password_reset',
-      consumedAt: null,
-      expiresAt: { $gt: now },
-    },
-    { $set: { consumedAt: now } },
-    { returnDocument: 'after' }
-  );
-
-  if (!tokenDoc) {
-    throw new AppError(
-      'Password reset link is invalid or has expired.',
-      400,
-      'INVALID_RESET_TOKEN'
-    );
-  }
-
   const passwordHash = await hashPassword(password);
-  const user = await User.findByIdAndUpdate(
-    tokenDoc.user,
-    { $set: { passwordHash } },
-    { returnDocument: 'after' }
-  );
 
-  if (!user) {
-    throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      const tokenDoc = await AuthToken.findOneAndUpdate(
+        {
+          tokenHash,
+          type: 'password_reset',
+          consumedAt: null,
+          expiresAt: { $gt: now },
+        },
+        { $set: { consumedAt: now } },
+        { returnDocument: 'after', session: dbSession }
+      );
+
+      if (!tokenDoc) {
+        throw new AppError(
+          'Password reset link is invalid or has expired.',
+          400,
+          'INVALID_RESET_TOKEN'
+        );
+      }
+
+      const user = await User.findByIdAndUpdate(
+        tokenDoc.user,
+        { $set: { passwordHash } },
+        { returnDocument: 'after', session: dbSession }
+      );
+
+      if (!user) {
+        throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
+      }
+
+      // Invalidate remaining reset tokens and revoke ALL active sessions atomically
+      await AuthToken.updateMany(
+        { user: user._id, type: 'password_reset', consumedAt: null },
+        { $set: { consumedAt: now } },
+        { session: dbSession }
+      );
+
+      await Session.updateMany(
+        { user: user._id, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: now } },
+        { session: dbSession }
+      );
+    });
+  } finally {
+    await dbSession.endSession();
   }
-
-  // Invalidate any remaining reset tokens and revoke ALL active sessions
-  await Promise.all([
-    AuthToken.updateMany(
-      { user: user._id, type: 'password_reset', consumedAt: null },
-      { $set: { consumedAt: now } }
-    ),
-    Session.updateMany(
-      { user: user._id, isRevoked: false },
-      { $set: { isRevoked: true, revokedAt: now } }
-    ),
-  ]);
 
   return { message: 'Password has been reset successfully. Please sign in again.' };
 }

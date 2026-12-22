@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
 import { AuthToken, Session, User } from '../src/models/index.js';
 import { requireVerifiedEmail } from '../src/middleware/auth.middleware.js';
 import {
@@ -142,22 +143,52 @@ describe('Email verification and password recovery service flows', () => {
     }
   });
 
-  it('returns generic messages for missing users on resend and forgot-password', async () => {
-    setEmailTransportForTesting({ sendMail: async () => {} });
+  it('prevents account enumeration across unknown, SMTP failure, and successful forgot-password calls', async () => {
     const origFindOne = User.findOne;
+    const origUpdateMany = AuthToken.updateMany;
+    const origCreate = AuthToken.create;
+    const fakeUser = { _id: 'u-1', fullName: 'Akash', email: 'akash@example.com' };
+
     try {
+      // 1) SMTP unavailable -> 503 identically before DB lookup
+      setEmailTransportForTesting(null);
+      await assert.rejects(
+        () => requestPasswordReset('unknown@example.com'),
+        (err) => err.statusCode === 503 && err.code === 'EMAIL_SERVICE_UNAVAILABLE'
+      );
+
+      // 2) Unknown email -> generic response
+      setEmailTransportForTesting({ sendMail: async () => {} });
       User.findOne = async () => null;
-      const resendRes = await resendVerificationEmail('missing@example.com');
-      const forgotRes = await requestPasswordReset('missing@example.com');
-      assert.match(resendRes.message, /If an unverified account exists/i);
-      assert.match(forgotRes.message, /If an account exists/i);
+      const unknownRes = await requestPasswordReset('missing@example.com');
+      const resendUnknownRes = await resendVerificationEmail('missing@example.com');
+      assert.match(resendUnknownRes.message, /If an unverified account exists.*processed/i);
+
+      // 3) Existing email + successful dispatch -> identical generic response
+      User.findOne = async () => fakeUser;
+      AuthToken.updateMany = async () => ({});
+      AuthToken.create = async () => ({});
+      const successRes = await requestPasswordReset('akash@example.com');
+      assert.equal(successRes.message, unknownRes.message);
+
+      // 4) Existing email + SMTP delivery failure -> identical generic response (no 502 leak)
+      setEmailTransportForTesting({
+        sendMail: async () => {
+          throw new Error('SMTP refused');
+        },
+      });
+      const failureRes = await requestPasswordReset('akash@example.com');
+      assert.equal(failureRes.message, unknownRes.message);
     } finally {
       User.findOne = origFindOne;
+      AuthToken.updateMany = origUpdateMany;
+      AuthToken.create = origCreate;
       setEmailTransportForTesting(null);
     }
   });
 
-  it('resets password atomically, hashes password, and revokes all active sessions', async () => {
+  it('resets password in a transaction, revokes sessions, and ends session on failure', async () => {
+    const origStartSession = mongoose.startSession;
     const origTokenUpdate = AuthToken.findOneAndUpdate;
     const origTokenMany = AuthToken.updateMany;
     const origUserUpdate = User.findByIdAndUpdate;
@@ -165,15 +196,32 @@ describe('Email verification and password recovery service flows', () => {
 
     let savedHash = '';
     let sessionsRevoked = false;
+    let sessionEndedCount = 0;
+
+    const fakeDbSession = {
+      withTransaction: async (fn) => fn(),
+      endSession: async () => {
+        sessionEndedCount += 1;
+      },
+    };
 
     try {
-      AuthToken.findOneAndUpdate = async () => ({ user: 'u-1' });
-      User.findByIdAndUpdate = async (_id, update) => {
+      mongoose.startSession = async () => fakeDbSession;
+      AuthToken.findOneAndUpdate = async (_filter, _update, opts) => {
+        assert.equal(opts.session, fakeDbSession);
+        return { user: 'u-1' };
+      };
+      User.findByIdAndUpdate = async (_id, update, opts) => {
+        assert.equal(opts.session, fakeDbSession);
         savedHash = update.$set.passwordHash;
         return { _id: 'u-1' };
       };
-      AuthToken.updateMany = async () => ({});
-      Session.updateMany = async (filter, update) => {
+      AuthToken.updateMany = async (_filter, _update, opts) => {
+        assert.equal(opts.session, fakeDbSession);
+        return {};
+      };
+      Session.updateMany = async (filter, update, opts) => {
+        assert.equal(opts.session, fakeDbSession);
         if (filter.user === 'u-1' && update.$set.isRevoked === true) {
           sessionsRevoked = true;
         }
@@ -187,14 +235,28 @@ describe('Email verification and password recovery service flows', () => {
       assert.match(res.message, /reset successfully/i);
       assert.equal(await comparePassword('NewStrongPass1', savedHash), true);
       assert.equal(sessionsRevoked, true);
+      assert.equal(sessionEndedCount, 1);
 
-      // Concurrent or reused token rejected
+      // Concurrent or reused token rejected and session ended
       AuthToken.findOneAndUpdate = async () => null;
       await assert.rejects(
         () => resetPasswordWithToken({ token: 'r'.repeat(32), password: 'NewStrongPass1' }),
         (err) => err.statusCode === 400 && err.code === 'INVALID_RESET_TOKEN'
       );
+      assert.equal(sessionEndedCount, 2);
+
+      // Failure during session revocation propagates and still ends session
+      AuthToken.findOneAndUpdate = async () => ({ user: 'u-1' });
+      Session.updateMany = async () => {
+        throw new Error('DB write failed');
+      };
+      await assert.rejects(
+        () => resetPasswordWithToken({ token: 'r'.repeat(32), password: 'NewStrongPass1' }),
+        /DB write failed/
+      );
+      assert.equal(sessionEndedCount, 3);
     } finally {
+      mongoose.startSession = origStartSession;
       AuthToken.findOneAndUpdate = origTokenUpdate;
       AuthToken.updateMany = origTokenMany;
       User.findByIdAndUpdate = origUserUpdate;
