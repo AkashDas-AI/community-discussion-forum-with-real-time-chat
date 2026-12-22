@@ -362,3 +362,11 @@
   - Lazy-loaded `ChatPage` in `AppRoutes.jsx`, splitting `socket.io-client` into a `65.24 kB` chunk and eliminating Vite's 500 kB chunk warning (`index` reduced to `440.10 kB`).
   - Added `server/tests/user.test.js` and expanded `chat.test.js`/`chatUtils.test.js`; verified **80/80** backend tests (`7.43s`), **26/26** frontend tests (`339ms`), Vite build (`190 modules`, `3.12s`), and dual `npm audit` (`0 vulnerabilities` each). Resolved `P8-01`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8: Mandatory Closure Review
+- **Phase:** Phase 8 — Development-Side Closure
+- **Actions Performed:**
+  - Verified complete Phase 8 Git history (`d335aa8`–`5ac0e4e`), secret-safety scan (`client/.env.example` and `server/.env.example` only), clean working tree, and alignment across REST/Socket.IO contracts.
+  - Recorded `P8-02` (single-server in-memory presence) and `P8-03` (no React DOM-rendering tests installed) alongside retained `P6-01` and `P7-01`.
+  - Confirmed automated checks: **80/80** backend tests, **26/26** frontend tests, Vite build (`190 modules`, zero warnings), and dual `npm audit` (`0 vulnerabilities`). Manual browser/Atlas verification remains pending.
+- **Push Status:** Not pushed (no Git remote configured).

@@ -1,6 +1,6 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 6 Documentation Audit Complete)
+> **Document Status:** Active (Phase 8 Closure Review Complete)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -14,6 +14,8 @@
 | P6-01 | Cross-Account Browser Verification | Info | Manual cross-account edit/delete authorization testing in the browser was not performed because only one verified account is currently available. Covered by isolated automated tests (`14/14` backend, `5/5` frontend). | Limitation |
 | P7-01 | Comment Count Atomicity | Info | Soft-deleting a comment (`Comment.findOneAndUpdate`) and decrementing `Discussion.commentCount` (`Discussion.updateOne`) are two separate database operations rather than a single transaction. If the second write failed transiently, `commentCount` could drift by 1 until reconciled; wrapping both in a Mongoose transaction is a straightforward future mitigation if needed. | Limitation |
 | P8-01 | New Conversation Discovery | Resolved | Implemented authenticated member discovery (`GET /api/v1/users`), canonical 1:1 conversation initiation (`POST /api/v1/conversations`), and `NewConversationModal` in `ChatPage`. | Resolved |
+| P8-02 | Presence Horizontal Scaling | Info | In-memory presence tracking (`server/src/sockets/presence.js`) supports a single Node.js instance only. Multi-instance horizontal scaling requires a shared adapter/store (e.g., Redis Pub/Sub / `@socket.io/redis-adapter`). | Limitation |
+| P8-03 | Frontend Component DOM Tests | Info | Automated frontend tests use Node's built-in `node:test` runner for pure utilities and socket lifecycle logic; React component DOM-rendering tests are not installed. | Limitation |
 | P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
 ---
