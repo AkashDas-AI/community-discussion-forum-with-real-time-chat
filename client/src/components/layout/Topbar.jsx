@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Dropdown, SearchField } from '../common/index.js';
-import { MOCK_CURRENT_USER, MOCK_NOTIFICATIONS } from '../../data/mockData.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { MOCK_NOTIFICATIONS } from '../../data/mockData.js';
 
 export default function Topbar({ onOpenMenu }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+  const { user, logout, logoutAll } = useAuth();
+  const displayName = user?.fullName || 'Member';
 
   const notificationItems =
     MOCK_NOTIFICATIONS.length > 0
@@ -39,14 +42,21 @@ export default function Topbar({ onOpenMenu }) {
       onClick: () => navigate('/profile'),
     },
     {
-      key: 'login',
-      label: 'Sign In',
-      onClick: () => navigate('/login'),
+      key: 'logout',
+      label: 'Sign Out',
+      onClick: async () => {
+        await logout();
+        navigate('/login', { replace: true });
+      },
     },
     {
-      key: 'register',
-      label: 'Create Account',
-      onClick: () => navigate('/register'),
+      key: 'logout-all',
+      label: 'Sign Out All Devices',
+      danger: true,
+      onClick: async () => {
+        await logoutAll();
+        navigate('/login', { replace: true });
+      },
     },
   ];
 
@@ -108,9 +118,9 @@ export default function Topbar({ onOpenMenu }) {
             items={userMenuItems}
             trigger={
               <span className="inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-[#E2E8F0] bg-white hover:bg-slate-50 transition-colors">
-                <Avatar name={MOCK_CURRENT_USER.name} size="sm" online={MOCK_CURRENT_USER.online} />
+                <Avatar name={displayName} size="sm" online={user?.isOnline ?? true} />
                 <span className="hidden md:inline text-xs font-medium text-[#0F172A]">
-                  {MOCK_CURRENT_USER.name}
+                  {displayName}
                 </span>
               </span>
             }

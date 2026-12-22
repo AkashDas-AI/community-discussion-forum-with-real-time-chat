@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Input } from '../../components/common/index.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { isValidEmail } from '../../utils/validation.js';
 
 export default function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = location.state?.from?.pathname || '/dashboard';
+
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [submittedNotice, setSubmittedNotice] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = () => {
     const nextErrors = {};
@@ -22,17 +29,31 @@ export default function LoginPage() {
     return nextErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const validationErrors = validate();
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) {
-      setSubmittedNotice('');
-      return;
+    setSubmitError('');
+    if (Object.keys(validationErrors).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      const result = await login({
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+      });
+
+      if (!result.ok) {
+        setSubmitError(result.error?.message || 'Invalid email or password.');
+        return;
+      }
+
+      navigate(fromPath, { replace: true });
+    } finally {
+      setIsSubmitting(false);
     }
-    setSubmittedNotice(
-      'Form validated (UI preview only — authentication will be connected in Phase 5).'
-    );
   };
 
   return (
@@ -47,12 +68,12 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {submittedNotice && (
+      {submitError && (
         <div
-          role="status"
-          className="rounded-lg border border-[#16A34A]/30 bg-[#16A34A]/10 px-3.5 py-2.5 text-xs font-medium text-[#16A34A]"
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
         >
-          {submittedNotice}
+          {submitError}
         </div>
       )}
 
@@ -65,6 +86,7 @@ export default function LoginPage() {
           onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
           error={errors.email}
           autoComplete="email"
+          disabled={isSubmitting}
         />
 
         <Input
@@ -85,9 +107,10 @@ export default function LoginPage() {
           onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
           error={errors.password}
           autoComplete="current-password"
+          disabled={isSubmitting}
         />
 
-        <Button type="submit" fullWidth>
+        <Button type="submit" fullWidth loading={isSubmitting}>
           Sign In
         </Button>
       </form>
