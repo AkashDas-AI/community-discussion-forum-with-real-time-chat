@@ -223,3 +223,13 @@
   - Created `client/src/utils/verificationGuard.js` (`runSingleUseVerification`) and updated both `VerifyEmailChangePage.jsx` and `VerifyEmailPage.jsx` to deduplicate verification requests per token key and stabilize context callback refs (`clearSessionRef`, `refreshUserRef`) with `handledSuccessRef`.
   - Added `client/tests/verificationGuard.test.js` (**6/6** passed), re-ran backend auth tests (**28/28** passed), rebuilt frontend (`150 modules`, `2.56s`), and ran dual `npm audit` (`0 vulnerabilities` each).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 6 (Task 1): Backend Discussion Management
+- **Phase:** Phase 6 — Task 1 (Backend Discussion CRUD)
+- **Actions Performed:**
+  - Created `server/src/validators/discussion.validators.js`, `server/src/services/discussion.service.js`, `server/src/controllers/discussion.controller.js`, and `server/src/routes/discussion.routes.js`, and mounted `/api/v1/discussions` in `server/src/routes/index.js`.
+  - Implemented create, get-by-ID, paginated/searchable/filterable/sortable list, partial update (setting `editedAt`), and soft delete (`isDeleted: true`) using existing `Discussion` and `Community` Mongoose schemas and indexes (no schema changes required).
+  - Enforced `requireAuth` on all routes, `requireCsrf` + `requireVerifiedEmail` on write routes, author or `moderator`/`admin` checks on update/delete, and `sanitizePublicUser` serialization (with `Deleted User` fallback).
+  - Caught and fixed a Zod `.transform()` edge case where omitted `community` in partial `PATCH` payloads coerced `undefined` to `null`.
+  - Added `server/tests/discussion.test.js`; verified syntax checks, **42/42** backend tests (20 suites, `6.34s`), and `npm --prefix server audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

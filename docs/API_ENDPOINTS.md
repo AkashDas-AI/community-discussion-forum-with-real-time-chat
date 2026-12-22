@@ -44,7 +44,13 @@
 | `DELETE` | `/api/v1/auth/account` | `requireAuth`, `requireCsrf`, `authRateLimiter`, `validate(deleteAccountSchema)` | Permanently anonymize PII, revoke sessions & delete tokens | Implemented |
 
 ### 2.3 Discussion Routes
-*Pending implementation.*
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/discussions` | `requireAuth`, `validate(listDiscussionsQuerySchema)` | List discussions with pagination, keyword search (`q`), filters (`community`, `category`, `author`, `tag`), and sorting (`newest`, `oldest`, `popular`, `most_commented`) | Implemented (Phase 6 Task 1) |
+| `GET` | `/api/v1/discussions/:id` | `requireAuth`, `validate(discussionIdParamSchema)` | Retrieve a single non-deleted discussion by MongoDB ObjectId | Implemented (Phase 6 Task 1) |
+| `POST` | `/api/v1/discussions` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(createDiscussionSchema)` | Create a new discussion (verifies optional community reference) | Implemented (Phase 6 Task 1) |
+| `PATCH` | `/api/v1/discussions/:id` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionIdParamSchema, updateDiscussionSchema)` | Update a discussion (author, moderator, or admin only; sets `editedAt`) | Implemented (Phase 6 Task 1) |
+| `DELETE` | `/api/v1/discussions/:id` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(discussionIdParamSchema)` | Soft-delete a discussion (`isDeleted: true`; author, moderator, or admin only) | Implemented (Phase 6 Task 1) |
 
 ### 2.4 Comment & Reply Routes
 *Pending implementation.*

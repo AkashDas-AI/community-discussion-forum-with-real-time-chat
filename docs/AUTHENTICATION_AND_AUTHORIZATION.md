@@ -59,3 +59,8 @@
   - `client/src/utils/verificationGuard.js` (`runSingleUseVerification`) deduplicates `POST /api/v1/auth/verify-email-change` and `POST /api/v1/auth/verify-email` calls per unique token key during the current page session.
   - Prevents React `StrictMode` double-effects and remounts from firing a second request that consumes/fails the single-use token and discards the first request's success response.
   - `VerifyEmailChangePage.jsx` clears local auth state (`clearSession()`) once upon confirmed success and renders an unambiguous `role="status"` success state or `role="alert"` error state for genuinely invalid, expired, or previously consumed tokens.
+- **Discussion Endpoint Authorization (Phase 6 Task 1):**
+  - All `/api/v1/discussions` routes require an authenticated session (`requireAuth`).
+  - Write operations (`POST /`, `PATCH /:id`, `DELETE /:id`) require both `requireCsrf` and `requireVerifiedEmail`.
+  - Editing and soft-deleting a discussion require either matching ownership (`discussion.author === req.user.id`) or an elevated role (`moderator` or `admin`).
+  - Author data in discussion responses uses `sanitizePublicUser` (never exposes `email`, `pendingEmail`, or `passwordHash`).

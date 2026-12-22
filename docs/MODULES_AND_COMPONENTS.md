@@ -17,6 +17,8 @@
 | Auth Validators | `server/src/validators/auth.validators.js` | Zod 4 `registerSchema` (reserved usernames, 8–72 byte password) and `loginSchema` | Implemented (Phase 5 Task 1) |
 | Auth & CSRF Middleware | `server/src/middleware/{auth,csrf}.middleware.js` | `requireAuth` (checks active session & user), `requireRole`, and timing-safe double-submit `requireCsrf` | Implemented (Phase 5 Task 1) |
 | Auth Service / Controller / Routes | `server/src/{services,controllers,routes}/auth.*.js` | `/api/v1/auth` register, login, atomic refresh rotation & reuse detection, logout, logout-all, and `/me` | Implemented (Phase 5 Task 1) |
+| Discussion Validators | `server/src/validators/discussion.validators.js` | Zod 4 schemas for discussion ObjectIds, create/update payloads, and list query parameters | Implemented (Phase 6 Task 1) |
+| Discussion Service / Controller / Routes | `server/src/{services,controllers,routes}/discussion.*.js` | `/api/v1/discussions` CRUD, soft delete, search/filter/sort/pagination, ownership & role authorization, and public author serialization | Implemented (Phase 6 Task 1) |
 | API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
 | Application Error Class | `server/src/utils/AppError.js` | Operational error class carrying `statusCode`, `code`, and optional `details` | Implemented |
 | Validation Middleware | `server/src/middleware/validate.middleware.js` | Reusable Zod 4 `safeParseAsync` middleware for `params`, `query`, and `body` | Implemented |
