@@ -376,33 +376,33 @@ describe('Discussion service CRUD, authorization, and privacy', () => {
     }
   });
 
-  it('enforces ownership and moderator/admin permissions on update and delete', async () => {
+  it('enforces ownership, elevated roles, and atomic soft-delete safety on update and delete', async () => {
     const origFindOne = Discussion.findOne;
+    const origFindOneAndUpdate = Discussion.findOneAndUpdate;
     const origCommunityFindById = Community.findById;
 
-    const createMutableDoc = () => ({
-      _id: VALID_ID_3,
-      author: VALID_ID_1,
-      title: 'Original discussion title',
-      content: 'Original discussion content with enough length to pass rules.',
-      community: null,
-      category: 'General',
-      tags: ['init'],
-      isDeleted: false,
-      editedAt: null,
-      saved: false,
-      async save() {
-        this.saved = true;
-      },
-      async populate() {
-        this.author = makeFakeAuthor();
+    const mockExisting = (authorId = VALID_ID_1) => ({
+      select: () => ({
+        lean: async () => ({ _id: VALID_ID_3, author: authorId }),
+      }),
+    });
+
+    const mockUpdateResult = (doc) => ({
+      populate() {
         return this;
+      },
+      lean: async () => doc,
+      then(resolve) {
+        return resolve(doc);
       },
     });
 
+    let capturedUpdateFilter = null;
+    let capturedUpdateDoc = null;
+
     try {
       // Unauthorized user cannot update or delete
-      Discussion.findOne = async () => createMutableDoc();
+      Discussion.findOne = () => mockExisting(VALID_ID_1);
       await assert.rejects(
         () =>
           updateDiscussion({
@@ -421,43 +421,81 @@ describe('Discussion service CRUD, authorization, and privacy', () => {
         (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
       );
 
-      // Author can update own discussion
-      const authorDoc = createMutableDoc();
-      Discussion.findOne = async () => authorDoc;
+      // Author can update own discussion atomically (filter includes isDeleted:false & author)
+      Discussion.findOneAndUpdate = (filter, update) => {
+        capturedUpdateFilter = filter;
+        capturedUpdateDoc = update;
+        return mockUpdateResult({
+          _id: VALID_ID_3,
+          author: makeFakeAuthor(),
+          title: update.$set.title,
+          content: 'Original discussion content with enough length to pass rules.',
+          community: null,
+          category: update.$set.category || 'General',
+          tags: ['init'],
+          likes: [],
+          likeCount: 0,
+          commentCount: 0,
+          editedAt: update.$set.editedAt,
+        });
+      };
+
       const updated = await updateDiscussion({
         discussionId: VALID_ID_3,
         user: { id: VALID_ID_1, role: 'user' },
         updates: { title: 'Author updated discussion title', category: 'Backend' },
       });
-      assert.equal(authorDoc.saved, true);
-      assert.ok(authorDoc.editedAt instanceof Date);
+      assert.deepEqual(capturedUpdateFilter, {
+        _id: VALID_ID_3,
+        isDeleted: false,
+        author: VALID_ID_1,
+      });
+      assert.ok(capturedUpdateDoc.$set.editedAt instanceof Date);
       assert.equal(updated.title, 'Author updated discussion title');
       assert.equal(updated.category, 'Backend');
 
-      // Moderator can edit another user's discussion
-      const modDoc = createMutableDoc();
-      Discussion.findOne = async () => modDoc;
+      // Moderator can edit another user's discussion (filter omits author restriction)
       await updateDiscussion({
         discussionId: VALID_ID_3,
         user: { id: VALID_ID_2, role: 'moderator' },
         updates: { title: 'Moderator edited discussion title' },
       });
-      assert.equal(modDoc.title, 'Moderator edited discussion title');
+      assert.deepEqual(capturedUpdateFilter, {
+        _id: VALID_ID_3,
+        isDeleted: false,
+      });
+      assert.equal(capturedUpdateDoc.$set.title, 'Moderator edited discussion title');
 
-      // Admin can soft-delete another user's discussion
-      const adminDoc = createMutableDoc();
-      Discussion.findOne = async () => adminDoc;
+      // Admin can soft-delete another user's discussion atomically
       const deleted = await deleteDiscussion({
         discussionId: VALID_ID_3,
         user: { id: VALID_ID_2, role: 'admin' },
       });
-      assert.equal(adminDoc.isDeleted, true);
-      assert.equal(adminDoc.saved, true);
+      assert.deepEqual(capturedUpdateDoc, { $set: { isDeleted: true } });
       assert.deepEqual(deleted, { id: VALID_ID_3, deleted: true });
+
+      // Concurrent soft-delete race: findOneAndUpdate returns null -> 404
+      Discussion.findOneAndUpdate = () => mockUpdateResult(null);
+      await assert.rejects(
+        () =>
+          updateDiscussion({
+            discussionId: VALID_ID_3,
+            user: { id: VALID_ID_1, role: 'user' },
+            updates: { title: 'Race condition update title' },
+          }),
+        (err) => err.statusCode === 404 && err.code === 'DISCUSSION_NOT_FOUND'
+      );
+      await assert.rejects(
+        () =>
+          deleteDiscussion({
+            discussionId: VALID_ID_3,
+            user: { id: VALID_ID_1, role: 'user' },
+          }),
+        (err) => err.statusCode === 404 && err.code === 'DISCUSSION_NOT_FOUND'
+      );
 
       // Missing community on update returns 404
       Community.findById = () => ({ select: () => ({ lean: async () => null }) });
-      Discussion.findOne = async () => createMutableDoc();
       await assert.rejects(
         () =>
           updateDiscussion({
@@ -469,6 +507,7 @@ describe('Discussion service CRUD, authorization, and privacy', () => {
       );
     } finally {
       Discussion.findOne = origFindOne;
+      Discussion.findOneAndUpdate = origFindOneAndUpdate;
       Community.findById = origCommunityFindById;
     }
   });
