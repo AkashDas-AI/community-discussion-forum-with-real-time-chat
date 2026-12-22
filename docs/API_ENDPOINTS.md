@@ -78,4 +78,9 @@
 | `GET` | `/api/v1/dashboard` | `requireAuth` | Return scoped user/community stats (`totalDiscussions`, `userDiscussions`, `totalComments`, `userComments`, `activeMembers`, `unreadMessages`, `conversationCount`), `recentDiscussions` (max 5), `topDiscussions` (max 3), `recentActivity` (max 5 active-thread comments), and `recentConversations` (max 3, redacted previews) | Implemented (Phase 9) |
 
 ### 2.7 Notification Routes
-*Pending implementation (Phase 10).*
+| Method | Path | Middleware | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/notifications` | `requireAuth`, `validate(listNotificationsQuerySchema)` | Paginated notifications (`page=1`, `limit=15` max `50`, `unreadOnly=false`) scoped to `req.user.id`, with sanitized `actor` and `meta.unreadCount` | Implemented (Phase 10 Task 2) |
+| `GET` | `/api/v1/notifications/unread-count` | `requireAuth` | Return `{ unreadCount }` for the authenticated recipient | Implemented (Phase 10 Task 2) |
+| `PATCH` | `/api/v1/notifications/:id/read` | `requireAuth`, `requireCsrf`, `validate(notificationIdParamSchema)` | Atomically mark one owned notification as read (idempotent; `404` for missing/non-owned); emits `notification:read` | Implemented (Phase 10 Task 2) |
+| `PATCH` | `/api/v1/notifications/read-all` | `requireAuth`, `requireCsrf` | Mark all unread owned notifications as read; emits `notification:all_read` | Implemented (Phase 10 Task 2) |

@@ -59,6 +59,7 @@ All models use safe compilation (`mongoose.models.<Name> || mongoose.model('<Nam
 ### 3.6 `Notification` (`Notification.model.js`)
 - `recipient` (`ObjectId` ref `User`, required), `actor` (`ObjectId` ref `User`, nullable), `type` (`'comment' | 'reply' | 'like' | 'message' | 'community' | 'system'`), `message` (max 300), `entityType` (`'Discussion' | 'Comment' | 'Community' | 'Message' | null`), `entityId` (`ObjectId`, nullable), `isRead`, `readAt`.
 - **Indexes:** `{ recipient: 1, isRead: 1, createdAt: -1 }`.
+- **Phase 10 Task 2 Usage:** Reused with zero schema changes; both `comment` and `reply` notifications store `entityType: 'Discussion'` and `entityId: discussionId`.
 
 ### 3.7 `Session` (`Session.model.js` — Phase 5 Task 1)
 - `user` (`ObjectId` ref `User`, required), `familyId` (`String`, required), `refreshTokenHash` (`String`, required, unique, **`select: false`**), `expiresAt` (`Date`, required), `isRevoked` (`Boolean`, default `false`), `revokedAt` (`Date`, nullable), `lastUsedAt` (`Date`).

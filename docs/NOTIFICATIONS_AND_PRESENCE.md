@@ -1,17 +1,25 @@
 # Notifications and Presence
 
-> **Document Status:** Active (Online Presence Backend Implemented in Phase 8 Task 1; Notifications Pending Phase 10)
+> **Document Status:** Active (Backend Notifications Implemented in Phase 10 Task 2; Frontend Integration Pending)
 > **Last Updated:** 2026-12-22
 
 ---
 
-## 1. Notifications System
+## 1. Notifications System (Backend Implemented — Phase 10 Task 2)
 
-*To be documented as notifications are implemented:*
-- **Trigger Events:** New comment on discussion, reply to comment, new private message, mentions, etc.
-- **Storage & Schema:** Notification persistence, read/unread state, timestamps
-- **Delivery:** Real-time push via Socket.IO + REST fallback for unread history
-- **User Actions:** Mark as read, mark all as read, clear/delete
+- **Trigger Events (Approved Scope):**
+  - New top-level comment (`createComment` in `comment.service.js`): notifies `discussion.author` (`type: 'comment'`, `entityType: 'Discussion'`, `entityId: discussionId`).
+  - Reply to an existing comment (`createReply` in `comment.service.js`): notifies **only** `parent.author` (`type: 'reply'`, `entityType: 'Discussion'`, `entityId: discussionId`).
+  - Self-notifications are skipped. Like, community, and private chat message notifications are intentionally excluded (chat keeps its existing unread indicators).
+- **Non-Blocking Persistence:** `createNotificationSafely` catches persistence/delivery errors so notification failures never abort comment or reply creation or skew `Discussion.commentCount`.
+- **Storage & Schema:** Reuses the existing `Notification` model (`server/src/models/Notification.model.js`, index `{ recipient: 1, isRead: 1, createdAt: -1 }`) with **zero schema changes**. Messages are trimmed/normalized and truncated to `300` characters.
+- **Socket.IO Delivery (Server → Client, strictly `user:<recipientId>`):**
+  - `notification:new`: `{ id, type, message, actor, entityType, entityId, isRead, readAt, createdAt }` (emitted only after successful DB write).
+  - `notification:read`: `{ notificationId, readAt }`.
+  - `notification:all_read`: `{ modifiedCount, readAt }`.
+- **REST Endpoints (`/api/v1/notifications`, `requireAuth`; `requireCsrf` on `PATCH`; no `requireVerifiedEmail`):**
+  - `GET /`, `GET /unread-count`, `PATCH /:id/read` (atomic, idempotent, `404` for non-owned/missing), and `PATCH /read-all`.
+- **Frontend Status:** Pending (Phase 10 Task 3). `Topbar` currently still displays the Phase 10 placeholder.
 
 ---
 
