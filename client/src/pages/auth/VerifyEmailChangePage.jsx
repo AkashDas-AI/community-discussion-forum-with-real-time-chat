@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, LoadingIndicator } from '../../components/common/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -6,45 +6,61 @@ import {
   extractApiError,
   verifyEmailChangeRequest,
 } from '../../services/authService.js';
+import { runSingleUseVerification } from '../../utils/verificationGuard.js';
 
 export default function VerifyEmailChangePage() {
   const [searchParams] = useSearchParams();
   const { clearSession } = useAuth();
   const token = searchParams.get('token') || '';
+  const clearSessionRef = useRef(clearSession);
+  const handledSuccessRef = useRef('');
+
   const [status, setStatus] = useState(token ? 'verifying' : 'error');
   const [message, setMessage] = useState(
     token ? '' : 'Missing email-change confirmation token.'
   );
 
   useEffect(() => {
-    if (!token) return;
-    let active = true;
+    clearSessionRef.current = clearSession;
+  }, [clearSession]);
 
-    async function confirm() {
-      try {
-        const res = await verifyEmailChangeRequest(token);
-        if (active) {
-          clearSession();
-          setStatus('success');
-          setMessage(
-            res?.message || 'Email address updated successfully. Please sign in again.'
-          );
-        }
-      } catch (err) {
-        if (active) {
-          setStatus('error');
-          setMessage(
-            extractApiError(err, 'Email change link is invalid or has expired.').message
-          );
-        }
-      }
+  useEffect(() => {
+    if (!token) {
+      setStatus('error');
+      setMessage('Missing email-change confirmation token.');
+      return;
     }
 
-    confirm();
+    let active = true;
+    setStatus('verifying');
+    setMessage('');
+
+    runSingleUseVerification(`email-change:${token}`, () =>
+      verifyEmailChangeRequest(token)
+    )
+      .then((res) => {
+        if (!active) return;
+        if (handledSuccessRef.current !== token) {
+          handledSuccessRef.current = token;
+          clearSessionRef.current?.();
+        }
+        setStatus('success');
+        setMessage(
+          res?.message || 'Email address updated successfully. Please sign in again.'
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setStatus('error');
+        setMessage(
+          extractApiError(err, 'Email change link is invalid or has expired.').message
+        );
+      });
+
     return () => {
       active = false;
     };
-  }, [token, clearSession]);
+  }, [token]);
 
   return (
     <div className="space-y-5">

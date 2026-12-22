@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Input, LoadingIndicator } from '../../components/common/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -8,11 +8,14 @@ import {
   verifyEmailRequest,
 } from '../../services/authService.js';
 import { isValidEmail } from '../../utils/validation.js';
+import { runSingleUseVerification } from '../../utils/verificationGuard.js';
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const { user, refreshUser } = useAuth();
+  const refreshUserRef = useRef(refreshUser);
+  const handledSuccessRef = useRef('');
 
   const [status, setStatus] = useState(token ? 'verifying' : 'idle');
   const [message, setMessage] = useState('');
@@ -22,31 +25,35 @@ export default function VerifyEmailPage() {
   const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
+    refreshUserRef.current = refreshUser;
+  }, [refreshUser]);
+
+  useEffect(() => {
     if (!token) return;
     let active = true;
+    setStatus('verifying');
+    setMessage('');
 
-    async function runVerify() {
-      setStatus('verifying');
-      try {
-        const res = await verifyEmailRequest(token);
-        if (active) {
-          setStatus('success');
-          setMessage(res?.message || 'Email address verified successfully.');
-          refreshUser();
+    runSingleUseVerification(`email-verify:${token}`, () => verifyEmailRequest(token))
+      .then((res) => {
+        if (!active) return;
+        setStatus('success');
+        setMessage(res?.message || 'Email address verified successfully.');
+        if (handledSuccessRef.current !== token) {
+          handledSuccessRef.current = token;
+          refreshUserRef.current?.();
         }
-      } catch (err) {
-        if (active) {
-          setStatus('error');
-          setMessage(extractApiError(err, 'Verification link is invalid or expired.').message);
-        }
-      }
-    }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setStatus('error');
+        setMessage(extractApiError(err, 'Verification link is invalid or expired.').message);
+      });
 
-    runVerify();
     return () => {
       active = false;
     };
-  }, [token, refreshUser]);
+  }, [token]);
 
   const handleResend = async (event) => {
     event.preventDefault();
