@@ -27,7 +27,7 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 - **Health Check:** `GET /api/v1/health` and `GET /api/health` report liveness (`200`). `GET /api/v1/health/ready` and `GET /api/health/ready` report readiness (`200` when MongoDB connected, `503 DATABASE_NOT_READY` otherwise).
 - **Database Lifecycle (Phase 4):** `server/server.js` connects to MongoDB via `server/src/config/database.js` (`mongoose@9.13.6`) before binding `server.listen()`, and disconnects MongoDB after `server.close()` during graceful shutdown.
 - **Dashboard Data Flow (Phase 9):** `DashboardPage` requests `GET /api/v1/dashboard` via `dashboardService.js` (`AbortController` + sequence guard). `dashboard.service.js` executes parallel read-only Mongoose queries (`Discussion`, `Comment`, `Message`, `User`) and reuses `listConversations` to return scoped counts, recent/top discussions, active-thread comment activity, and redacted top conversations in one round-trip.
-- **Socket.IO Connection (Phase 8):** Singleton `socket.io` server attached to `http.createServer(app)` with `HttpOnly` cookie auth and explicit `Origin` CSWSH validation (`allowRequest: verifySocketOrigin`).
+- **Socket.IO Connection (Phases 8 & 10):** Singleton `socket.io` server attached to `http.createServer(app)` with `HttpOnly` cookie auth and explicit `Origin` CSWSH validation (`allowRequest: verifySocketOrigin`). On the frontend, `NotificationProvider` (`AppLayout.jsx`) owns the single authenticated `socket.io-client` connection across all protected routes (`notification:new`, `notification:read`, `notification:all_read`), while `ChatPage.jsx` attaches/detaches only its own chat listeners without disconnecting on route change.
 
 ---
 

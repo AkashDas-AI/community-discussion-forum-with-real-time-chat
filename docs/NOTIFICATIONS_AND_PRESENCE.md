@@ -1,7 +1,7 @@
 # Notifications and Presence
 
-> **Document Status:** Active (Backend Notifications Implemented in Phase 10 Task 2; Frontend Integration Pending)
-> **Last Updated:** 2026-12-22
+> **Document Status:** Active (Backend & Frontend Notifications Implemented in Phase 10 Tasks 2–3; Manual Verification & Closure Review Pending)
+> **Last Updated:** 2026-12-23
 
 ---
 
@@ -19,7 +19,12 @@
   - `notification:all_read`: `{ modifiedCount, readAt }`.
 - **REST Endpoints (`/api/v1/notifications`, `requireAuth`; `requireCsrf` on `PATCH`; no `requireVerifiedEmail`):**
   - `GET /`, `GET /unread-count`, `PATCH /:id/read` (atomic, idempotent, `404` for non-owned/missing), and `PATCH /read-all`.
-- **Frontend Status:** Pending (Phase 10 Task 3). `Topbar` currently still displays the Phase 10 placeholder.
+- **Frontend Integration (Implemented — Phase 10 Task 3):**
+  - `client/src/services/notificationService.js` wraps all 4 REST endpoints using the existing Axios `api` client (CSRF + single-flight refresh included).
+  - `client/src/utils/notificationUtils.js` provides deduplication, chronological sorting, atomic read/all-read updates, unread reconciliation, `99+` badge formatting, `Deleted User` fallback, and strict `Discussion` ObjectId route resolution (`/discussions/:id` only).
+  - `client/src/context/NotificationContext.jsx` mounts inside `AppLayout.jsx` (authenticated shell only), owns the shared `socket.io-client` singleton connect/disconnect lifecycle so real-time notifications work across all authenticated routes, resets state on logout/user switch, and reconciles missed notifications on reconnect.
+  - `ChatPage.jsx` no longer calls `disconnectChatSocket()` on unmount; it attaches/detaches only its own chat listeners via `socket.off(...)`.
+  - `client/src/components/notifications/NotificationDropdown.jsx` replaces the `Topbar` placeholder with an unread badge, keyboard-accessible glassmorphic popover, optimistic mark-as-read with rollback, mark-all-read, loading/empty/error states, and safe discussion navigation.
 
 ---
 

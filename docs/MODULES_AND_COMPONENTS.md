@@ -67,7 +67,7 @@
 | Component / Layout | Path | Responsibility | Status |
 | :--- | :--- | :--- | :--- |
 | `Sidebar` | `client/src/components/layout/Sidebar.jsx` | Fixed desktop sidebar + mobile slide-over drawer (`Escape` close) with main navigation, CTA & live user verification status | Implemented (Phase 9 Polished) |
-| `Topbar` | `client/src/components/layout/Topbar.jsx` | Sticky glassmorphic top bar with discussion search, chat link, honest Phase 10 notification placeholder & user menu | Implemented (Phase 9 Polished) |
+| `Topbar` | `client/src/components/layout/Topbar.jsx` | Sticky glassmorphic top bar with discussion search, chat link, live `NotificationDropdown` & user menu | Implemented (Phase 10 Task 3) |
 | `AppLayout` | `client/src/layouts/AppLayout.jsx` | Shared authenticated-area shell wrapping `Sidebar`, `Topbar`, and `<Outlet />` | Implemented |
 | `AuthLayout` | `client/src/layouts/AuthLayout.jsx` | Standalone centered card layout for `/login` and `/register` | Implemented |
 
@@ -81,6 +81,7 @@
 | `ConversationList` | `client/src/components/chat/ConversationList.jsx` | Searchable live conversation list with peer presence indicators, last message, unread badges, and loading/error/empty states | Implemented (Phase 8 Task 2) |
 | `ChatWindow` | `client/src/components/chat/ChatWindow.jsx` | Active conversation header, connection badge, typing indicator, delivery/read/retry statuses, earlier-messages pagination, inline edit, delete confirmation & composer | Implemented (Phase 8 Enhanced) |
 | `DashboardPage` | `client/src/pages/dashboard/DashboardPage.jsx` | Live Bento Grid dashboard consuming `GET /api/v1/dashboard` (`dashboardService.js`, `dashboardUtils.js`) with skeletons, error retry, empty states, real stats, recent/top discussions, comment activity & conversations | Implemented (Phase 9) |
+| `NotificationContext` / `NotificationDropdown` | `client/src/context/NotificationContext.jsx`, `client/src/components/notifications/NotificationDropdown.jsx` | Authenticated shared Socket.IO lifecycle owner, real-time notification state, optimistic mark-read/mark-all-read, and Topbar bell dropdown with unread badge | Implemented (Phase 10 Task 3) |
 | `NewConversationModal` | `client/src/components/chat/NewConversationModal.jsx` | Debounced member-discovery dialog (`GET /api/v1/users`) initiating canonical 1:1 conversations (`POST /api/v1/conversations`) | Implemented (Phase 8 Task 3) |
 
 ### 2.4 Routing, Pages & Mock Data (`client/src/routes/`, `client/src/pages/`, `client/src/data/`)

@@ -438,3 +438,13 @@
   - Kept automated verification results (`88/88` backend, `31/31` frontend, Vite build clean, `0` audit vulnerabilities) and development-side closure checks distinct from user-performed manual verification. No additional tests were run.
   - Retained existing known limitations (`P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, `P8-05`, `P9-01`, `P9-02`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-23 — Phase 10 (Task 3): Frontend Notification Integration & Shared Socket Lifecycle
+- **Phase:** Phase 10 — Task 3 (Closure review & manual browser verification pending)
+- **Actions Performed:**
+  - Created `client/src/utils/notificationUtils.js`, `client/src/services/notificationService.js`, `client/src/context/NotificationContext.jsx`, and `client/src/components/notifications/NotificationDropdown.jsx`.
+  - Mounted `NotificationProvider` inside `AppLayout.jsx` to own the single authenticated Socket.IO lifecycle across all protected routes, disconnecting cleanly on logout/account change and reconciling on reconnect.
+  - Updated `ChatPage.jsx` to detach only its own 14 chat listeners via `socket.off(...)` on unmount instead of calling `disconnectChatSocket()`.
+  - Replaced `Topbar.jsx`'s Phase 10 placeholder with the live `NotificationDropdown` (unread badge, optimistic mark-read with rollback, mark-all-read, loading/empty/error states, safe `/discussions/:id` navigation).
+  - Added `client/tests/notificationUtils.test.js` (**6/6** passed); verified **37/37** frontend tests (8 suites, `415ms`), Vite build (`196 modules`, `2.70s`), and `npm --prefix client audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).
