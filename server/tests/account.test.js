@@ -75,6 +75,7 @@ describe('Password change service', () => {
     };
 
     try {
+      setEmailTransportForTesting({ sendMail: async () => {} });
       User.findById = () => ({ select: async () => fakeUser });
       Session.updateMany = async (filter) => {
         capturedSessionFilter = filter;
@@ -115,6 +116,7 @@ describe('Password change service', () => {
     } finally {
       User.findById = origFindById;
       Session.updateMany = origSessionMany;
+      setEmailTransportForTesting(null);
     }
   });
 });

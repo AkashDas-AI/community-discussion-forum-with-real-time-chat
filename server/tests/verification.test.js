@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { AuthToken, Session, User } from '../src/models/index.js';
+import { env } from '../src/config/env.js';
 import { requireVerifiedEmail } from '../src/middleware/auth.middleware.js';
 import {
   sendPasswordResetEmail,
@@ -72,11 +73,17 @@ describe('requireVerifiedEmail middleware', () => {
 
 describe('Email service', () => {
   it('returns 503 when SMTP is not configured', async () => {
+    const origHost = env.email.host;
+    env.email.host = '';
     setEmailTransportForTesting(null);
-    await assert.rejects(
-      () => sendVerificationEmail({ to: 'a@b.com', fullName: 'A', token: 'tok123456789012345' }),
-      (err) => err.statusCode === 503 && err.code === 'EMAIL_SERVICE_UNAVAILABLE'
-    );
+    try {
+      await assert.rejects(
+        () => sendVerificationEmail({ to: 'a@b.com', fullName: 'A', token: 'tok123456789012345' }),
+        (err) => err.statusCode === 503 && err.code === 'EMAIL_SERVICE_UNAVAILABLE'
+      );
+    } finally {
+      env.email.host = origHost;
+    }
   });
 
   it('builds verification and reset messages and maps delivery errors to 502', async () => {
@@ -149,8 +156,11 @@ describe('Email verification and password recovery service flows', () => {
     const origCreate = AuthToken.create;
     const fakeUser = { _id: 'u-1', fullName: 'Akash', email: 'akash@example.com' };
 
+    const origHost = env.email.host;
+
     try {
       // 1) SMTP unavailable -> 503 identically before DB lookup
+      env.email.host = '';
       setEmailTransportForTesting(null);
       await assert.rejects(
         () => requestPasswordReset('unknown@example.com'),
@@ -183,6 +193,7 @@ describe('Email verification and password recovery service flows', () => {
       User.findOne = origFindOne;
       AuthToken.updateMany = origUpdateMany;
       AuthToken.create = origCreate;
+      env.email.host = origHost;
       setEmailTransportForTesting(null);
     }
   });

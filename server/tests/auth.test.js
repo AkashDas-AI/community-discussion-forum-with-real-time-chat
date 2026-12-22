@@ -16,6 +16,8 @@ import {
 import { loginSchema, registerSchema } from '../src/validators/auth.validators.js';
 import { requireCsrf } from '../src/middleware/csrf.middleware.js';
 import { requireAuth, requireRole } from '../src/middleware/auth.middleware.js';
+import { errorHandler } from '../src/middleware/error.middleware.js';
+import { AppError } from '../src/utils/AppError.js';
 import { Session } from '../src/models/Session.model.js';
 import { User } from '../src/models/User.model.js';
 import { logoutUser, refreshUserSession } from '../src/services/auth.service.js';
@@ -342,6 +344,44 @@ describe('Refresh rotation, reuse detection, and logout revocation', () => {
       assert.equal(capturedFilter.isRevoked, false);
     } finally {
       Session.updateOne = origUpdateOne;
+    }
+  });
+});
+
+describe('Production error response security', () => {
+  it('omits stack traces, internal messages, and validation details in production mode', () => {
+    const origIsProd = env.isProduction;
+    let capturedStatus = null;
+    let capturedBody = null;
+    const mockRes = {
+      status(code) {
+        capturedStatus = code;
+        return this;
+      },
+      json(body) {
+        capturedBody = body;
+        return this;
+      },
+    };
+
+    try {
+      env.isProduction = true;
+      errorHandler(new Error('Sensitive internal DB path /secret'), {}, mockRes, () => {});
+      assert.equal(capturedStatus, 500);
+      assert.equal(capturedBody.error.stack, undefined);
+      assert.equal(capturedBody.error.message, 'An unexpected internal server error occurred.');
+
+      errorHandler(
+        new AppError('Request validation failed.', 400, 'VALIDATION_ERROR', [{ field: 'email' }]),
+        {},
+        mockRes,
+        () => {}
+      );
+      assert.equal(capturedStatus, 400);
+      assert.equal(capturedBody.error.stack, undefined);
+      assert.equal(capturedBody.error.details, undefined);
+    } finally {
+      env.isProduction = origIsProd;
     }
   });
 });
