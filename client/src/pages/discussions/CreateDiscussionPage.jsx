@@ -1,73 +1,72 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  Badge,
   Button,
   Card,
   Input,
   PageHeader,
   Textarea,
 } from '../../components/common/index.js';
-import { MOCK_CATEGORIES } from '../../data/mockData.js';
-
-const TITLE_MAX = 120;
-const CONTENT_MAX = 2000;
+import { useAuth } from '../../context/AuthContext.jsx';
+import {
+  createDiscussionRequest,
+  formatDiscussionError,
+} from '../../services/discussionService.js';
+import {
+  DISCUSSION_CATEGORIES,
+  DISCUSSION_CONTENT_MAX,
+  DISCUSSION_TITLE_MAX,
+  validateDiscussionForm,
+} from '../../utils/discussionUtils.js';
 
 export default function CreateDiscussionPage() {
   const navigate = useNavigate();
-  const availableCategories = MOCK_CATEGORIES.filter((c) => c !== 'All');
+  const { user } = useAuth();
+  const isEmailVerified = Boolean(user?.emailVerified);
 
   const [form, setForm] = useState({
     title: '',
-    category: availableCategories[0],
+    category: DISCUSSION_CATEGORIES[0],
     content: '',
     tags: '',
   });
   const [errors, setErrors] = useState({});
-  const [previewItem, setPreviewItem] = useState(null);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const validate = () => {
-    const nextErrors = {};
-    const title = form.title.trim();
-    const content = form.content.trim();
-
-    if (!title) {
-      nextErrors.title = 'Discussion title is required.';
-    } else if (title.length < 10) {
-      nextErrors.title = 'Title should be at least 10 characters.';
-    } else if (title.length > TITLE_MAX) {
-      nextErrors.title = `Title cannot exceed ${TITLE_MAX} characters.`;
-    }
-
-    if (!content) {
-      nextErrors.content = 'Discussion content is required.';
-    } else if (content.length < 20) {
-      nextErrors.content = 'Please provide at least 20 characters of detail.';
-    } else if (content.length > CONTENT_MAX) {
-      nextErrors.content = `Content cannot exceed ${CONTENT_MAX} characters.`;
-    }
-
-    return nextErrors;
-  };
-
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const validationErrors = validate();
-    setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (isSubmitting || !isEmailVerified) return;
 
-    const parsedTags = form.tags
-      .split(',')
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 5);
+    const validation = validateDiscussionForm(form);
+    setErrors(validation.errors);
+    setSubmitError('');
 
-    setPreviewItem({
-      title: form.title.trim(),
-      category: form.category,
-      content: form.content.trim(),
-      tags: parsedTags,
-    });
+    if (!validation.isValid) return;
+
+    setIsSubmitting(true);
+    try {
+      const created = await createDiscussionRequest(validation.payload);
+      if (created?.id) {
+        navigate(`/discussions/${created.id}`, {
+          replace: true,
+          state: { notice: 'Discussion published successfully.' },
+        });
+      } else {
+        navigate('/discussions', { replace: true });
+      }
+    } catch (err) {
+      const parsed = formatDiscussionError(
+        err,
+        'Unable to publish discussion. Please try again.'
+      );
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setErrors(parsed.fieldErrors);
+      }
+      setSubmitError(parsed.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -75,19 +74,49 @@ export default function CreateDiscussionPage() {
       <PageHeader
         eyebrow="Compose"
         title="Create Discussion"
-        description="Draft a new topic for the community. Submissions here are local UI previews until Phase 6."
+        description="Start a new technical thread for the community."
       />
+
+      {!isEmailVerified && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+        >
+          <span>
+            Please verify your email address before creating a new discussion.
+          </span>
+          <Link
+            to="/verify-email"
+            className="font-semibold text-[#4F46E5] hover:underline whitespace-nowrap"
+          >
+            Verify Email →
+          </Link>
+        </div>
+      )}
 
       <Card>
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+            >
+              {submitError}
+            </div>
+          )}
+
           <Input
             label="Discussion Title"
             placeholder="e.g., Best practices for Socket.IO room authorization"
             value={form.title}
-            maxLength={TITLE_MAX}
-            onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+            maxLength={DISCUSSION_TITLE_MAX}
+            onChange={(e) => {
+              setForm((prev) => ({ ...prev, title: e.target.value }));
+              if (errors.title) setErrors((prev) => ({ ...prev, title: '' }));
+            }}
             error={errors.title}
-            hint={`${form.title.length}/${TITLE_MAX} characters`}
+            hint={`${form.title.length}/${DISCUSSION_TITLE_MAX} characters`}
+            disabled={isSubmitting}
           />
 
           <div className="space-y-1.5">
@@ -103,14 +132,18 @@ export default function CreateDiscussionPage() {
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, category: e.target.value }))
               }
+              disabled={isSubmitting}
               className="w-full h-10 px-3 text-sm bg-white text-[#0F172A] border border-[#E2E8F0] rounded-lg"
             >
-              {availableCategories.map((category) => (
+              {DISCUSSION_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
                   {category}
                 </option>
               ))}
             </select>
+            {errors.category && (
+              <p className="text-xs text-red-600">{errors.category}</p>
+            )}
           </div>
 
           <Textarea
@@ -118,56 +151,48 @@ export default function CreateDiscussionPage() {
             rows={7}
             placeholder="Share context, architecture notes, or questions for the community..."
             value={form.content}
-            maxLength={CONTENT_MAX}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, content: e.target.value }))
-            }
+            maxLength={DISCUSSION_CONTENT_MAX}
+            onChange={(e) => {
+              setForm((prev) => ({ ...prev, content: e.target.value }));
+              if (errors.content) setErrors((prev) => ({ ...prev, content: '' }));
+            }}
             error={errors.content}
-            hint={`${form.content.length}/${CONTENT_MAX} characters`}
+            hint={`${form.content.length}/${DISCUSSION_CONTENT_MAX} characters`}
+            disabled={isSubmitting}
           />
 
           <Input
             label="Tags (Optional)"
             placeholder="e.g., react, express, socketio"
             value={form.tags}
-            onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+            onChange={(e) => {
+              setForm((prev) => ({ ...prev, tags: e.target.value }));
+              if (errors.tags) setErrors((prev) => ({ ...prev, tags: '' }));
+            }}
+            error={errors.tags}
             hint="Comma-separated, up to 5 tags"
+            disabled={isSubmitting}
           />
 
           <div className="pt-2 flex items-center justify-end gap-3">
             <Button
               type="button"
               variant="secondary"
+              disabled={isSubmitting}
               onClick={() => navigate('/discussions')}
             >
               Cancel
             </Button>
-            <Button type="submit">Preview Submission</Button>
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              disabled={!isEmailVerified || isSubmitting}
+            >
+              Publish Discussion
+            </Button>
           </div>
         </form>
       </Card>
-
-      {previewItem && (
-        <Card className="border-[#4F46E5]/30 bg-[#4F46E5]/5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <Badge tone="primary">Local UI Preview Only (Not Saved)</Badge>
-            <Badge tone="neutral">{previewItem.category}</Badge>
-          </div>
-          <h2 className="text-lg font-bold text-[#0F172A]">{previewItem.title}</h2>
-          <p className="text-sm text-[#0F172A] whitespace-pre-line">
-            {previewItem.content}
-          </p>
-          {previewItem.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {previewItem.tags.map((tag) => (
-                <Badge key={tag} tone="neutral">
-                  #{tag}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
     </div>
   );
 }
