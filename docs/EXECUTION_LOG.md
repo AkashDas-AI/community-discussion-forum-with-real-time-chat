@@ -192,3 +192,11 @@
   - Built frontend `AccountSecuritySection` inside `ProfilePage` and `VerifyEmailChangePage` (`/verify-email-change`).
   - Verified **27/27** automated tests (`auth.test.js`, `verification.test.js`, `account.test.js`), frontend build (`149 modules`, `2.30s`), and `npm --prefix server audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 (Task 3 Hardening): Account Privacy & Deletion Hardening
+- **Phase:** Phase 5 — Task 3 Privacy Hardening
+- **Actions Performed:**
+  - Split user serialization into `sanitizePublicUser` (strictly public fields) and `sanitizePrivateUser` (self-account fields, aliased as `sanitizeUser`) in `server/src/utils/tokens.js`.
+  - Updated `deleteUserAccount` in `server/src/services/auth.service.js` to also scrub `Notification` records where `actor` references the deleted user.
+  - Updated `auth.test.js` and `account.test.js`; verified **27/27** tests pass, frontend build passes (`149 modules`, `2.33s`), and `npm --prefix server audit` reports `0 vulnerabilities`.
+- **Push Status:** Not pushed (no Git remote configured).
