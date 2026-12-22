@@ -1,6 +1,6 @@
 # Real-Time Chat and Messaging
 
-> **Document Status:** Active (Phase 8 — Backend & Frontend Socket.IO Chat Integrated)
+> **Document Status:** Active (Phase 8 — Chat Enhancements, Message Management & Verification-Based Access)
 > **Last Updated:** 2026-12-22
 
 ---
@@ -16,7 +16,7 @@
 ### 1.2 Frontend Socket.IO Client Integration (Phase 8 Task 2)
 - **Socket Manager:** `client/src/sockets/socketClient.js` manages a singleton `socket.io-client` connection using `withCredentials: true` (HttpOnly cookie auth, zero JWTs in JS or query params), `autoConnect: false`, and reconnection backoff. Uses `VITE_SOCKET_URL` or derives the origin from `VITE_API_URL`.
 - **REST & Utils:** `client/src/services/chatService.js` integrates `/api/v1/conversations` REST endpoints (`AbortController` support); `client/src/utils/chatUtils.js` provides `clientMessageId` generation, chronological merging/dedup, non-regressing `pending`/`failed`/`sent`/`delivered`/`read` status transitions, presence updates, and unread counters.
-- **UI Components:** `ChatPage.jsx` (lazy-loaded in `AppRoutes.jsx` to code-split `socket.io-client` into a `65.24 kB` chunk), `ConversationList.jsx`, `ChatWindow.jsx`, and `NewConversationModal.jsx` are fully migrated off `MOCK_CONVERSATIONS`/`MOCK_MESSAGES`, supporting real-time messaging, safe retry with preserved `clientMessageId`, member discovery & new 1:1 conversation initiation (`GET /api/v1/users`, `POST /api/v1/conversations`), room join/leave switching, debounced typing indicators, presence badges, read/delivery receipts, and reconnect reconciliation.
+- **UI Components:** `ChatPage.jsx` (lazy-loaded in `AppRoutes.jsx` to code-split `socket.io-client` into a `70.93 kB` chunk), `ConversationList.jsx`, `ChatWindow.jsx`, and `NewConversationModal.jsx` are fully migrated off `MOCK_CONVERSATIONS`/`MOCK_MESSAGES`, supporting real-time messaging, safe retry with preserved `clientMessageId`, sender-only inline message editing (`Edited` indicator), sender-only soft deletion (confirmation modal + neutral placeholder), email-verification read-only gating with warning banner linking to `/verify-email`, member discovery & new 1:1 conversation initiation (`GET /api/v1/users`, `POST /api/v1/conversations`), room join/leave switching, debounced typing indicators, presence badges, read/delivery receipts, and reconnect reconciliation.
 
 ---
 
@@ -27,7 +27,9 @@
 | :--- | :--- | :--- | :--- |
 | `conversation:join` | `{ conversationKey }` | Zod canonical key + participant check | Joins `conversation:<conversationKey>` room; emits `conversation:joined` or `conversation:rejected` |
 | `conversation:leave` | `{ conversationKey }` | Zod canonical key | Leaves room and clears sender typing state |
-| `message:send` | `{ conversationKey, content (1–4000), clientMessageId? }` | Participant check + active recipient check | Persists to MongoDB first (idempotent via `clientMessageId`), emits `message:new` to room + recipient user room (deduped), emits `message:ack` |
+| `message:send` | `{ conversationKey, content (1–4000), clientMessageId? }` | Live verified/active sender + participant check + active recipient check | Persists to MongoDB first (idempotent via `clientMessageId`), emits `message:new` to room + recipient user room (deduped), emits `message:ack` |
+| `message:edit` | `{ conversationKey, messageId, content (1–4000) }` | Live verified/active sender + participant check + sender-only + `isDeleted: false` | Atomically updates `content` and `editedAt` (preserving `createdAt`) before broadcasting `message:updated` to room + recipient user room |
+| `message:delete` | `{ conversationKey, messageId }` | Live verified/active sender + participant check + sender-only + `isDeleted: false` | Atomically soft-deletes (`isDeleted: true`, `deletedAt`, overwrites `content` with `This message was deleted`) before broadcasting `message:deleted` |
 | `typing:start` | `{ conversationKey }` | Participant check + `400ms` throttle | Emits `typing:start` to other participant only (not persisted) |
 | `typing:stop` | `{ conversationKey }` | Participant check | Clears typing state and emits `typing:stop` to other participant |
 | `message:delivered` | `{ conversationKey, messageId }` | Intended recipient only | Atomically advances `status: 'sent' -> 'delivered'` (never regresses `'read'`); emits `message:receipt` |
@@ -39,6 +41,8 @@
 | `conversation:joined` | `{ conversationKey }` | Confirms room membership |
 | `conversation:rejected` | `{ conversationKey?, code, message }` | Rejects invalid or unauthorized join |
 | `message:new` | Serialized message object | Delivers newly persisted non-duplicate message |
+| `message:updated` | Serialized message object | Broadcasts edited message (`content`, `editedAt`) to both participants |
+| `message:deleted` | Redacted serialized message object | Broadcasts soft-deleted message (`isDeleted: true`, `deletedAt`, placeholder content) to both participants |
 | `message:ack` | `{ messageId, clientMessageId, conversationKey, status, duplicate }` | Confirms message persistence to sender |
 | `typing:start` / `typing:stop` | `{ conversationKey, userId }` | Broadcasts typing state to other participant |
 | `message:receipt` | `{ messageId, conversationKey, senderId, recipientId, status, deliveredAt }` | Broadcasts delivery acknowledgment |
@@ -55,4 +59,6 @@
 - **Authorization:** Participant membership is strictly derived from `conversationKey` and server-side `socket.data.user.id` / `req.user.id`. Client-supplied sender/recipient IDs are ignored.
 - **Idempotency:** Unique partial compound index `{ conversationKey: 1, sender: 1, clientMessageId: 1 }` prevents duplicate message writes on retries and concurrent `11000` races.
 - **Status Lifecycle:** `sent` (persisted) → `delivered` (recipient socket ack) → `read` (explicit recipient read ack). Non-regressing atomic updates prevent stale acks from downgrading `read` back to `delivered`.
-- **REST Integration:** `/api/v1/conversations`, `/api/v1/conversations/:conversationKey`, and `/api/v1/conversations/:conversationKey/messages` share `server/src/services/chat.service.js`.
+- **Message Editing & Soft Deletion:** Senders can edit (`PATCH .../messages/:messageId` / `message:edit`) or soft-delete (`DELETE .../messages/:messageId` / `message:delete`) only their own active messages. Editing preserves `createdAt`, sets `editedAt`, and blocks deleted messages (`400 MESSAGE_DELETED`). Soft deletion sets `isDeleted: true`, `deletedAt`, and overwrites `content` in MongoDB with `'This message was deleted'`; `serializeMessage` independently redacts deleted messages (`content`, `editedAt: null`, `clientMessageId: null`) so original text is never exposed via REST history, conversation previews, or Socket.IO broadcasts.
+- **Email-Verification Permissions:** Unverified users may open `/chat`, view existing conversations, read message history, and search members (`GET /api/v1/users`), but are blocked from initiating conversations, sending, editing, or deleting messages. `assertVerifiedActiveUser` checks live `User.emailVerified` in MongoDB at operation time so newly verified users gain full chat access immediately without re-login.
+- **REST Integration:** `/api/v1/conversations`, `/api/v1/conversations/:conversationKey`, `/api/v1/conversations/:conversationKey/messages`, and `PATCH`/`DELETE /api/v1/conversations/:conversationKey/messages/:messageId` share `server/src/services/chat.service.js`.

@@ -370,3 +370,14 @@
   - Recorded `P8-02` (single-server in-memory presence) and `P8-03` (no React DOM-rendering tests installed) alongside retained `P6-01` and `P7-01`.
   - Confirmed automated checks: **80/80** backend tests, **26/26** frontend tests, Vite build (`190 modules`, zero warnings), and dual `npm audit` (`0 vulnerabilities`). Manual browser/Atlas verification remains pending.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 8: Chat Enhancements, Message Management & Verification-Based Access
+- **Phase:** Phase 8 — Enhancements (Manual verification still pending; Phase 8 not yet officially closed)
+- **Actions Performed:**
+  - Extended `Message.model.js` with `editedAt`, `isDeleted`, and `deletedAt`; added Zod validation schemas in `chat.validators.js` for REST and Socket.IO edit/delete payloads.
+  - Added `assertVerifiedActiveUser` (live MongoDB `User.emailVerified` check), `editMessage` (sender-only, preserves `createdAt`, sets `editedAt`, rejects deleted messages), `deleteMessage` (sender-only atomic soft delete overwriting `content` with `'This message was deleted'`), and redacted `serializeMessage` in `chat.service.js`.
+  - Added `PATCH` and `DELETE /api/v1/conversations/:conversationKey/messages/:messageId` (`requireCsrf`, `requireVerifiedEmail`) and added `requireVerifiedEmail` to `POST /api/v1/conversations`.
+  - Wired Socket.IO `message:edit` → `message:updated` and `message:delete` → `message:deleted` in `server/src/sockets/index.js` and matching REST broadcasts in `chat.controller.js`.
+  - Updated frontend `chatUtils.js`, `chatService.js`, `ConversationList.jsx`, `ChatWindow.jsx`, and `ChatPage.jsx` with inline editing (`Edited` indicator), delete confirmation `Modal`, deleted-message placeholder, unverified read-only banner/controls, and real-time socket reconciliation.
+  - Expanded `server/tests/chat.test.js` and `client/tests/chatUtils.test.js`; verified syntax checks, **85/85** backend tests (36 suites, `7.29s`), **27/27** frontend tests (5 suites, `306ms`), Vite build (`190 modules`, `2.64s`, `ChatPage` chunk `70.93 kB`), and dual `npm audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

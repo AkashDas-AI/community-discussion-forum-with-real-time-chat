@@ -20,7 +20,7 @@
 | Security Headers (e.g., Helmet) | `helmet` (`8.3.1`) enabled globally in `server/app.js` | Implemented |
 | Rate Limiting & Brute-Force Protection | `express-rate-limit` (`7.5.1`) `apiRateLimiter` active on `/api/v1` (100 req/15m); `authRateLimiter` prepared for Phase 5 (20 req/15m, not yet mounted). Client IP resolution follows explicit `TRUST_PROXY` setting (`false` by default, or positive integer hop count). | Implemented (`/api/v1`) |
 | Error Information Disclosure | `errorHandler` hides stack traces and internal validation details in `production` | Implemented |
-| Socket.IO Auth & Payload Validation | `socket.io` (`4.8.4`) with HttpOnly `access_token` cookie handshake auth, explicit `allowRequest` `Origin` validation against `CLIENT_URL` (rejecting untrusted & missing origins to prevent CSWSH on both HTTP long-polling and WebSocket upgrades), Zod payload validation, `64KB` buffer limit, and per-socket rate limiting (`30` events/`10s`) | Implemented (Phase 8 Tasks 1 & 1A) |
+| Socket.IO Auth & Payload Validation | `socket.io` (`4.8.4`) with HttpOnly `access_token` cookie handshake auth, explicit `allowRequest` `Origin` validation against `CLIENT_URL` (rejecting untrusted & missing origins to prevent CSWSH on both HTTP long-polling and WebSocket upgrades), Zod payload validation, live `assertVerifiedActiveUser` email-verification checks on chat writes, sender-only atomic message edit/soft-delete with redacted serialization, `64KB` buffer limit, and per-socket rate limiting (`30` events/`10s`) | Implemented (Phase 8 Tasks 1, 1A & Enhancements) |
 | Secret & Repo Hygiene | `.gitignore` excludes `.env` and `.env.*` while tracking `server/.env.example` | Configured |
 
 ---

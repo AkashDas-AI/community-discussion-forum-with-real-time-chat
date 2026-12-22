@@ -66,9 +66,11 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/users` | `requireAuth`, `validate(listUsersQuerySchema)` | Paginated member discovery (`page`, `limit` `1–30`, escaped regex search `q` over `fullName`/`username`); excludes self/deleted/inactive; returns public fields only + live `isOnline` | Implemented (Phase 8 Task 3) |
 | `GET` | `/api/v1/conversations` | `requireAuth` | List 1:1 conversations accessible to the authenticated user with peer public profile, online status, last message, and unread count | Implemented (Phase 8 Task 1) |
-| `POST` | `/api/v1/conversations` | `requireAuth`, `requireCsrf`, `validate(initiateConversationSchema)` | Initiate or retrieve an existing canonical 1:1 conversation with an active recipient (rejects self-conversations) | Implemented (Phase 8 Task 3) |
+| `POST` | `/api/v1/conversations` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(initiateConversationSchema)` | Initiate or retrieve an existing canonical 1:1 conversation with an active recipient (rejects self-conversations) | Implemented (Phase 8 Task 3 / Enhanced) |
 | `GET` | `/api/v1/conversations/:conversationKey` | `requireAuth`, `validate(conversationKeyParamSchema)` | Retrieve metadata for an authorized 1:1 conversation | Implemented (Phase 8 Task 1) |
-| `GET` | `/api/v1/conversations/:conversationKey/messages` | `requireAuth`, `validate(conversationKeyParamSchema, listMessagesQuerySchema)` | Retrieve paginated message history (`page`, `limit` `1–50` default `30`) in chronological order (`createdAt: 1, _id: 1`) | Implemented (Phase 8 Task 1) |
+| `GET` | `/api/v1/conversations/:conversationKey/messages` | `requireAuth`, `validate(conversationKeyParamSchema, listMessagesQuerySchema)` | Retrieve paginated message history (`page`, `limit` `1–50` default `30`) in chronological order (`createdAt: 1, _id: 1`); soft-deleted messages return redacted placeholder | Implemented (Phase 8 Task 1 / Enhanced) |
+| `PATCH` | `/api/v1/conversations/:conversationKey/messages/:messageId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(conversationMessageParamSchema, editMessageBodySchema)` | Edit sender's own non-deleted message (`1–4000` trimmed chars); preserves `createdAt`, sets `editedAt`, broadcasts `message:updated` | Implemented (Phase 8 Enhancements) |
+| `DELETE` | `/api/v1/conversations/:conversationKey/messages/:messageId` | `requireAuth`, `requireCsrf`, `requireVerifiedEmail`, `validate(conversationMessageParamSchema)` | Soft-delete sender's own message (`isDeleted: true`, `deletedAt`, overwrites `content` with `'This message was deleted'`); broadcasts `message:deleted` | Implemented (Phase 8 Enhancements) |
 
 ### 2.6 Notification Routes
 *Pending implementation.*
