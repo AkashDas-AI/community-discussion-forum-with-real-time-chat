@@ -27,6 +27,10 @@ export const listMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(30),
 });
 
+export const initiateConversationSchema = z.object({
+  recipientId: objectIdSchema,
+});
+
 export const socketConversationSchema = z.object({
   conversationKey: conversationKeySchema,
 });

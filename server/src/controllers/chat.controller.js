@@ -1,9 +1,26 @@
 import {
   getConversationMetadata,
+  initiateConversation,
   listConversations,
   listMessages,
 } from '../services/chat.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+
+export async function startConversation(req, res, next) {
+  try {
+    const { recipientId } = req.validated?.body || req.body;
+    const conversation = await initiateConversation({
+      currentUserId: req.user.id,
+      recipientId,
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      data: { conversation },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
 
 export async function getConversations(req, res, next) {
   try {

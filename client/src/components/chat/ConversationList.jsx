@@ -1,4 +1,4 @@
-import { Avatar, ErrorState, LoadingIndicator, SearchField } from '../common/index.js';
+import { Avatar, Button, ErrorState, LoadingIndicator, SearchField } from '../common/index.js';
 import { formatTime } from '../../data/mockData.js';
 import { cn } from '../../utils/cn.js';
 
@@ -9,6 +9,7 @@ export default function ConversationList({
   isLoading = false,
   error = '',
   onRetry,
+  onNewChat,
   onSearchChange,
   onClearSearch,
   onSelectConversation,
@@ -16,9 +17,16 @@ export default function ConversationList({
   return (
     <div className="flex flex-col h-full border-r border-[#E2E8F0] bg-white">
       <div className="p-4 border-b border-[#E2E8F0] space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#0F172A]">Conversations</h2>
-          <span className="text-xs text-[#64748B]">{conversations.length}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-[#0F172A]">Conversations</h2>
+            <span className="text-xs text-[#64748B]">{conversations.length}</span>
+          </div>
+          {onNewChat && (
+            <Button size="sm" variant="secondary" onClick={onNewChat}>
+              New Chat
+            </Button>
+          )}
         </div>
         <SearchField
           value={searchQuery}

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, PageHeader } from '../../components/common/index.js';
 import ChatWindow from '../../components/chat/ChatWindow.jsx';
 import ConversationList from '../../components/chat/ConversationList.jsx';
+import NewConversationModal from '../../components/chat/NewConversationModal.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
   formatChatError,
+  initiateConversationRequest,
   listConversationsRequest,
   listMessagesRequest,
 } from '../../services/chatService.js';
@@ -22,6 +24,7 @@ import {
   mergeMessageHistory,
   updateConversationPresence,
   updateConversationWithMessage,
+  upsertConversation,
 } from '../../utils/chatUtils.js';
 
 export default function ChatPage() {
@@ -47,6 +50,9 @@ export default function ChatPage() {
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [socketNotice, setSocketNotice] = useState('');
   const [typingByConv, setTypingByConv] = useState({});
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false);
+  const [isStartingChat, setIsStartingChat] = useState(false);
+  const [startChatError, setStartChatError] = useState('');
 
   const socketRef = useRef(null);
   const activeKeyRef = useRef(null);
@@ -455,6 +461,28 @@ export default function ChatPage() {
     socketRef.current?.emit('typing:stop', { conversationKey });
   }, []);
 
+  const handleStartConversation = useCallback(async (member) => {
+    if (!member?.id || isStartingChat) return;
+    setStartChatError('');
+    setIsStartingChat(true);
+    try {
+      const conversation = await initiateConversationRequest(member.id);
+      if (!conversation?.conversationKey) {
+        setStartChatError('Unable to open conversation. Please try again.');
+        return;
+      }
+      setConversations((prev) => upsertConversation(prev, conversation));
+      setActiveConversationKey(conversation.conversationKey);
+      setMobileShowChat(true);
+      setIsNewChatOpen(false);
+    } catch (err) {
+      const parsed = formatChatError(err, 'Unable to start conversation.');
+      setStartChatError(parsed.message);
+    } finally {
+      setIsStartingChat(false);
+    }
+  }, [isStartingChat]);
+
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return conversations;
@@ -504,6 +532,10 @@ export default function ChatPage() {
             isLoading={isLoadingConversations}
             error={conversationsError}
             onRetry={() => setConvReloadTick((t) => t + 1)}
+            onNewChat={() => {
+              setStartChatError('');
+              setIsNewChatOpen(true);
+            }}
             onSearchChange={(e) => setSearchQuery(e.target.value)}
             onClearSearch={() => setSearchQuery('')}
             onSelectConversation={(key) => {
@@ -544,6 +576,14 @@ export default function ChatPage() {
           />
         </div>
       </Card>
+
+      <NewConversationModal
+        isOpen={isNewChatOpen}
+        onClose={() => setIsNewChatOpen(false)}
+        onSelectUser={handleStartConversation}
+        isStarting={isStartingChat}
+        startError={startChatError}
+      />
     </div>
   );
 }

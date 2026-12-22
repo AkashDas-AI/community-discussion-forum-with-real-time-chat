@@ -1,4 +1,6 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { LoadingIndicator } from '../components/common/index.js';
 import GuestRoute from '../components/auth/GuestRoute.jsx';
 import ProtectedRoute from '../components/auth/ProtectedRoute.jsx';
 import AppLayout from '../layouts/AppLayout.jsx';
@@ -15,9 +17,10 @@ import DiscussionDetailPage from '../pages/discussions/DiscussionDetailPage.jsx'
 import CreateDiscussionPage from '../pages/discussions/CreateDiscussionPage.jsx';
 import CommunitiesPage from '../pages/communities/CommunitiesPage.jsx';
 import CommunityDetailPage from '../pages/communities/CommunityDetailPage.jsx';
-import ChatPage from '../pages/chat/ChatPage.jsx';
 import ProfilePage from '../pages/profile/ProfilePage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
+
+const ChatPage = lazy(() => import('../pages/chat/ChatPage.jsx'));
 
 export default function AppRoutes() {
   return (
@@ -46,7 +49,20 @@ export default function AppRoutes() {
           <Route path="/discussions/:id" element={<DiscussionDetailPage />} />
           <Route path="/communities" element={<CommunitiesPage />} />
           <Route path="/communities/:id" element={<CommunityDetailPage />} />
-          <Route path="/chat" element={<ChatPage />} />
+          <Route
+            path="/chat"
+            element={
+              <Suspense
+                fallback={
+                  <div className="py-16 flex justify-center">
+                    <LoadingIndicator label="Loading chat..." />
+                  </div>
+                }
+              >
+                <ChatPage />
+              </Suspense>
+            }
+          />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>

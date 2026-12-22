@@ -24,6 +24,11 @@ export async function getConversationRequest(conversationKey, config = {}) {
   return data?.data?.conversation || null;
 }
 
+export async function initiateConversationRequest(recipientId) {
+  const { data } = await api.post('/conversations', { recipientId });
+  return data?.data?.conversation || null;
+}
+
 export async function listMessagesRequest(
   conversationKey,
   { page = 1, limit = MESSAGES_PAGE_LIMIT } = {},

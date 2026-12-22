@@ -306,6 +306,28 @@ export async function getConversationMetadata({
   };
 }
 
+export async function initiateConversation({
+  currentUserId,
+  recipientId,
+  onlineCheck = isUserOnline,
+}) {
+  if (String(currentUserId).toLowerCase() === String(recipientId).toLowerCase()) {
+    throw new AppError(
+      'You cannot start a conversation with yourself.',
+      400,
+      'INVALID_CONVERSATION_PARTICIPANTS'
+    );
+  }
+
+  await ensureActiveRecipient(recipientId);
+  const conversationKey = buildConversationKey(currentUserId, recipientId);
+  return getConversationMetadata({
+    conversationKey,
+    userId: currentUserId,
+    onlineCheck,
+  });
+}
+
 export async function listConversations({
   userId,
   onlineCheck = isUserOnline,

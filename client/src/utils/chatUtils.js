@@ -198,6 +198,22 @@ export function clearConversationUnread(conversations = [], conversationKey) {
   );
 }
 
+export function upsertConversation(conversations = [], incoming) {
+  if (!incoming?.conversationKey) return conversations;
+  const idx = conversations.findIndex(
+    (c) => c.conversationKey === incoming.conversationKey
+  );
+  if (idx === -1) {
+    return [incoming, ...conversations];
+  }
+  const merged = {
+    ...conversations[idx],
+    ...incoming,
+    peer: incoming.peer || conversations[idx].peer,
+  };
+  return [merged, ...conversations.slice(0, idx), ...conversations.slice(idx + 1)];
+}
+
 export function getMessageStatusLabel(status) {
   switch (status) {
     case 'pending':
