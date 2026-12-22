@@ -2,21 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Dropdown, SearchField } from '../common/index.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import NotificationDropdown from '../notifications/NotificationDropdown.jsx';
 
 export default function Topbar({ onOpenMenu }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const { user, logout, logoutAll } = useAuth();
   const displayName = user?.fullName || user?.username || 'Member';
-
-  // Full real-time notifications are scheduled for Phase 10.
-  const notificationItems = [
-    {
-      key: 'notif-phase10',
-      label: 'No notifications yet (Phase 10)',
-      onClick: () => navigate('/dashboard'),
-    },
-  ];
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
@@ -91,20 +83,7 @@ export default function Topbar({ onOpenMenu }) {
             </svg>
           </Link>
 
-          <Dropdown
-            align="right"
-            items={notificationItems}
-            trigger={
-              <span
-                aria-label="Notifications"
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-colors"
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0" />
-                </svg>
-              </span>
-            }
-          />
+          <NotificationDropdown />
 
           <Dropdown
             align="right"

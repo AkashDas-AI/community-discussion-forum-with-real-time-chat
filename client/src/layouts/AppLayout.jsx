@@ -3,13 +3,15 @@ import { Link, Outlet } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar.jsx';
 import Topbar from '../components/layout/Topbar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { NotificationProvider } from '../context/NotificationContext.jsx';
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+    <NotificationProvider>
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <Sidebar
         mobileOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
@@ -40,5 +42,6 @@ export default function AppLayout() {
         </main>
       </div>
     </div>
+    </NotificationProvider>
   );
 }

@@ -11,10 +11,7 @@ import {
   listConversationsRequest,
   listMessagesRequest,
 } from '../../services/chatService.js';
-import {
-  connectChatSocket,
-  disconnectChatSocket,
-} from '../../sockets/socketClient.js';
+import { connectChatSocket } from '../../sockets/socketClient.js';
 import {
   MESSAGES_PAGE_LIMIT,
   applyDeletedMessage,
@@ -102,10 +99,10 @@ export default function ChatPage() {
     return () => controller.abort();
   }, [isAuthenticated, convReloadTick]);
 
-  // 2. Socket.IO lifecycle tied strictly to authentication state
+  // 2. Attach chat-specific listeners to the shared authenticated socket singleton
+  // (AppLayout / NotificationProvider owns connect/disconnect lifecycle.)
   useEffect(() => {
     if (!isAuthenticated || !currentUserId) {
-      disconnectChatSocket();
       socketRef.current = null;
       setConnectionStatus('disconnected');
       return undefined;
@@ -283,7 +280,20 @@ export default function ChatPage() {
     }
 
     return () => {
-      disconnectChatSocket();
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      socket.off('reconnect_attempt', handleReconnectAttempt);
+      socket.off('connect_error', handleConnectError);
+      socket.off('chat:error', handleChatError);
+      socket.off('message:new', handleNewMessage);
+      socket.off('message:ack', handleMessageAck);
+      socket.off('message:updated', handleMessageUpdated);
+      socket.off('message:deleted', handleMessageDeleted);
+      socket.off('message:receipt', handleDeliveryReceipt);
+      socket.off('message:read_receipt', handleReadReceipt);
+      socket.off('typing:start', handleTypingStart);
+      socket.off('typing:stop', handleTypingStop);
+      socket.off('presence:update', handlePresenceUpdate);
       socketRef.current = null;
     };
   }, [isAuthenticated, currentUserId]);
