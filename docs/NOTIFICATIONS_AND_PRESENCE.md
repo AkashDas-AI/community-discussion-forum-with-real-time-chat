@@ -35,3 +35,4 @@
 - **Broadcasting:** Emits `presence:update` (`{ userId, isOnline, lastSeenAt }`) on first-connect and last-disconnect transitions. Clients cannot spoof another user's presence.
 - **Typing Cleanup:** `clearUserTyping(userId)` removes active typing entries and broadcasts `typing:stop` to affected rooms on unexpected disconnects.
 - **Scaling Limitation:** In-memory presence is scoped to a single Node.js instance; horizontal scaling requires a shared adapter (e.g., Redis Pub/Sub / `@socket.io/redis-adapter`).
+- **Automated Integration Coverage (Phase 11 Task 3):** `server/tests/socketIntegration.test.js` verifies live loopback `user:<id>` personal-room delivery of `notification:new`, `notification:read`, and `notification:all_read` across multiple tabs (isolated from unrelated users) and multi-tab online/offline presence transitions.

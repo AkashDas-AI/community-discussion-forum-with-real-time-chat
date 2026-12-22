@@ -476,3 +476,11 @@
   - Created `server/tests/httpIntegration.test.js` (13 integration tests using ephemeral `listen(0)` + native `fetch`, zero new deps, zero production code changes) covering health/readiness (`200`/`503`), Helmet headers, trusted/untrusted CORS headers, malformed JSON (`400 INVALID_JSON`), oversized payload (`413 PAYLOAD_TOO_LARGE`), `404 ROUTE_NOT_FOUND`, production stack/message suppression, `401` on protected routes, `403 INVALID_CSRF_TOKEN`, draft-7 `RateLimit` header, and isolated `429` API/auth rate-limit envelopes.
   - Verified `npm test` (**109/109** backend + **37/37** frontend = **146/146** passed), `npm run test:coverage` (backend `89.29%` lines, frontend `97.98%` lines), Vite build (`196 modules`, `2.58s`), and dual `npm audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-23 — Phase 11 (Task 3): Live Socket.IO Integration Tests
+- **Phase:** Phase 11 — Task 3 (Task 4 closure review not started)
+- **Actions Performed:**
+  - Created `server/tests/socketIntegration.test.js` reusing the already-installed `client/node_modules/socket.io-client` (`4.8.4` ESM entry, zero duplicate packages) against an ephemeral `127.0.0.1:0` HTTP server and real `initSocketServer()`.
+  - Covered untrusted Origin, missing cookie, and revoked session rejection; multi-tab presence (user stays online with 1 tab open, emits offline on final disconnect); personal-room delivery of `notification:new`/`read`/`all_read` to both tabs only; conversation join `FORBIDDEN` isolation, room-scoped `message:updated`/`message:deleted` delivery, `conversation:leave` isolation, and clean reconnection/teardown.
+  - Verified **2/2** standalone (`1.39s`), `npm test` (**111/111** backend + **37/37** frontend = **148/148** passed), `npm run test:coverage` (backend **`90.38%`** lines, frontend `97.98%` lines), Vite build (`196 modules`, `2.79s`), and dual `npm audit` (`0 vulnerabilities`).
+- **Push Status:** Not pushed (no Git remote configured).

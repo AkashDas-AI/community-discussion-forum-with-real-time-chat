@@ -67,6 +67,6 @@
 
 ## 4. Verification Summary (Automated vs. Manual)
 
-- **Automated Verification:** **85/85** backend tests (36 suites), **27/27** frontend tests (5 suites), Vite build (`190 modules`, zero warnings), and dual `npm audit` (`0 vulnerabilities`).
+- **Automated Verification:** **111/111** backend tests (49 suites, incl. live loopback `socketIntegration.test.js` covering Origin/cookie/session handshakes, multi-tab presence, room-scoped `message:updated`/`message:deleted`, `conversation:leave` isolation, and reconnection), **37/37** frontend tests (8 suites), Vite build (`196 modules`), and dual `npm audit` (`0 vulnerabilities`).
 - **Manual Browser Verification (Project-Owner Reported — Passed):** 14/14 performed checks passed (socket auth, New Chat discovery/initiation, sending & refresh persistence, disconnect/reconnect, desktop/mobile responsive layout, editing + `Edited` indicator + live sync + refresh persistence, soft deletion + confirmation modal + live sync + refresh persistence + no original-content leak + conversation-list placeholder, unverified read access + disabled composer/New Chat + verification banner, and zero app console errors).
 - **Explicitly Untested Manually:** Immediate chat permission unlock immediately after completing email verification (only one verified account and one unverified test account without a real verified Gmail address were available; covered by automated tests of `assertVerifiedActiveUser`).
