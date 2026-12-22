@@ -9,9 +9,16 @@
 
 | Module / File | Path | Responsibility | Status |
 | :--- | :--- | :--- | :--- |
-| Express App Bootstrap | `server/app.js` | Configures `helmet`, `cors`, `express.json()`, and `GET /api/health` | Implemented |
-| Server Entry Point | `server/server.js` | Loads `dotenv` and starts HTTP listener on `PORT` (default `5000`) | Implemented |
-| Domain Directories | `server/src/{config,controllers,middleware,models,routes,services,sockets,validators,utils}` | Reserved modular folders for Phases 3–8 | Scaffolded |
+| Environment Config | `server/src/config/env.js` | Loads `dotenv` first and exports centralized `env` settings (`port`, `nodeEnv`, `clientUrl`, `apiPrefix`, `jsonLimit`, etc.) | Implemented |
+| CORS Config | `server/src/config/cors.js` | Centralizes `corsOptions` using `env.clientUrl` with `credentials: true` | Implemented |
+| API Response Utility | `server/src/utils/apiResponse.js` | Provides `sendSuccess` helper for consistent `{ success: true, data }` JSON responses | Implemented |
+| Health Service | `server/src/services/health.service.js` | Computes runtime health payload (`status`, `service`, `environment`, `uptimeSeconds`, `timestamp`) | Implemented |
+| Health Controller | `server/src/controllers/health.controller.js` | Handles HTTP health requests via `health.service.js` and `sendSuccess` | Implemented |
+| Health Router | `server/src/routes/health.routes.js` | Defines `GET /` route for health checks | Implemented |
+| API v1 Router | `server/src/routes/index.js` | Centralized `/api/v1` router mounting `/health` and reserving future domain prefixes | Implemented |
+| Express App Bootstrap | `server/app.js` | Configures `helmet`, `cors`, `express.json`/`urlencoded` limits, `/api/health`, and `/api/v1` | Implemented |
+| Server Entry Point | `server/server.js` | Creates `http.createServer(app)`, starts listener on `env.port`, and handles `SIGTERM`/`SIGINT` shutdown | Implemented |
+| Reserved Directories | `server/src/{middleware,models,sockets,validators}` | Scaffolded folders for Phase 3 Task 2 and Phases 4–8 | Scaffolded |
 
 ---
 

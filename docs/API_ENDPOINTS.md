@@ -1,25 +1,27 @@
 # API Endpoints
 
-> **Document Status:** Initialized (Pre-Implementation)
-> **Last Updated:** 2026-12-18
+> **Document Status:** Active (Phase 3 — Task 1: Versioned API Prefix & Health Routes)
+> **Last Updated:** 2026-12-21
 
 ---
 
 ## 1. API Conventions
 
-- **Base Path:** *TBD*
-- **Content-Type:** `application/json`
-- **Authentication Header / Cookie:** *TBD*
-- **Standard Error Format:** *TBD*
+- **Base Path:** `/api/v1` (with backward-compatible `/api/health` alias)
+- **Content-Type:** `application/json` (request body limit configured via `JSON_BODY_LIMIT`, default `100kb`)
+- **Standard Success Envelope:** `{ "success": true, "data": ... }` (via `sendSuccess`)
+- **Authentication Header / Cookie:** *Reserved for Phase 5*
+- **Standard Error Format:** *Reserved for Phase 3 Task 2 (centralized error handling)*
 
 ---
 
 ## 2. Endpoint Registry
 
-*Endpoints will be documented here grouped by domain as they are implemented.*
-
 ### 2.1 Health & System Routes
-*Pending implementation.*
+| Method | Path | Handler | Description | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/health` | `health.controller.js` (`getHealth`) | Returns server status, environment, uptimeSeconds, and timestamp | Implemented |
+| `GET` | `/api/health` | `health.controller.js` (`getHealth`) | Backward-compatible alias for `/api/v1/health` | Implemented |
 
 ### 2.2 Authentication & User Routes
 *Pending implementation.*

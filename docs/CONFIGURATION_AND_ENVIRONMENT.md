@@ -61,6 +61,7 @@
 | `PORT` | Server | Yes | Express HTTP server port (default `5000`) |
 | `NODE_ENV` | Server | Yes | Runtime environment (`development` / `production`) |
 | `CLIENT_URL` | Server | Yes | Allowed frontend origin for CORS (default `http://localhost:5173`) |
+| `JSON_BODY_LIMIT` | Server | No | Maximum JSON/URL-encoded request payload size (default `100kb`) |
 | `MONGODB_URI` | Server | Phase 4+ | MongoDB Atlas connection string placeholder |
 | `JWT_SECRET` | Server | Phase 5+ | Secret key for signing JWTs |
 | `JWT_EXPIRES_IN` | Server | Phase 5+ | JWT expiration duration (e.g., `7d`) |

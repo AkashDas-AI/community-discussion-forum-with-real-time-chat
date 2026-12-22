@@ -17,22 +17,21 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 
 ---
 
-## 2. Frontend & Backend Connection (Phase 1–2 Baseline)
+## 2. Frontend & Backend Connection (Phase 1–3 Baseline)
 
 - **Frontend Dev Server:** Vite (`http://localhost:5173`)
 - **Frontend Routing Architecture:** `BrowserRouter` in `client/src/App.jsx` delegates to `AppRoutes` (`client/src/routes/AppRoutes.jsx`), separating `AuthLayout` (`/login`, `/register`) from `AppLayout` (`/dashboard`, `/discussions`, `/discussions/create`, `/discussions/:id`, `/communities`, `/communities/:id`, `/chat`, `/profile`), with `/` redirecting to `/dashboard` and `*` rendering `NotFoundPage`.
 - **Frontend Mock Data Layer (Phase 2):** All pages and feature components read from centralized mock datasets and helpers in `client/src/data/mockData.js`. No backend API calls or persistent storage are connected yet.
-- **Backend Server:** Express.js (`http://localhost:5000`)
-- **CORS Configuration:** `server/app.js` configures `cors` with `origin: process.env.CLIENT_URL || 'http://localhost:5173'` and `credentials: true`.
-- **Health Check:** `GET /api/health` returns JSON `{ status: "ok", service: "community-forum-server", timestamp }`.
+- **Backend Server (Phase 3 Task 1):** Express.js (`http://localhost:5000`) wrapped with `node:http` (`http.createServer(app)`) in `server/server.js`, using centralized `env` configuration (`server/src/config/env.js`), `corsOptions` (`server/src/config/cors.js`), `helmet()`, JSON/URL-encoded parsing (`100kb` default limit), and versioned `/api/v1` routing (`server/src/routes/index.js`).
+- **Health Check:** `GET /api/v1/health` and backward-compatible `GET /api/health` route through `health.routes.js` → `health.controller.js` → `health.service.js`.
 - **Socket.IO Connection:** Planned for Phase 8.
 
 ---
 
 ## 3. Data Flow (Client ↔ Server ↔ Database)
 
-- **Phase 1 Baseline:** Express handles `GET /api/health` directly via `server/app.js` with `helmet()`, `cors()`, and `express.json()` middleware.
-- **Planned Layering (Phases 3–8):** `Routes → Validators (Zod) → Middleware (Auth/Rate Limit) → Controllers → Services → Mongoose Models → MongoDB Atlas`.
+- **Phase 3 Task 1 Baseline:** `HTTP Request → Express Middleware (helmet, cors, express.json/urlencoded) → Router (/api/v1/health or /api/health) → health.controller.js → health.service.js → sendSuccess JSON Response`.
+- **Planned Layering (Phases 3 Task 2 – Phase 8):** `Routes → Validators (Zod) → Middleware (Auth/Rate Limit/Error Handler) → Controllers → Services → Mongoose Models → MongoDB Atlas`.
 
 ---
 

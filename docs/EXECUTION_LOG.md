@@ -97,3 +97,13 @@
   - Enhanced `Input` (`labelAction` prop) and `Modal` (`aria-labelledby` + `max-h-[90vh]` scroll body); extracted `isValidEmail` to `client/src/utils/validation.js` and reused `Input` in `LoginPage`/`RegisterPage`; added inline `nameError` validation in `ProfilePage`.
   - Verified production build (`80 modules transformed`, built in `1.75s`) and confirmed `0` backend/socket imports in `client/src`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-21 — Phase 3 (Task 1): Backend Modular Architecture & Core Setup
+- **Phase:** Phase 3 — Task 1 (Backend Architecture)
+- **Actions Performed:**
+  - Created centralized environment configuration (`server/src/config/env.js`) and CORS config (`server/src/config/cors.js`) so `dotenv` loads before other ES modules.
+  - Created `server/src/utils/apiResponse.js` (`sendSuccess`) and modular health check layers (`health.service.js`, `health.controller.js`, `health.routes.js`).
+  - Created centralized versioned API router (`server/src/routes/index.js`) mounted at `/api/v1`, preserving backward-compatible `/api/health` in `server/app.js` with `100kb` JSON/URL-encoded body limits.
+  - Refactored `server/server.js` to use `http.createServer(app)` with `SIGTERM`/`SIGINT` graceful shutdown handlers and updated `server/.env.example` with `JSON_BODY_LIMIT=100kb`.
+  - Verified backend JS syntax (`node --check`), server startup, and `200` responses from both `/api/health` and `/api/v1/health`.
+- **Push Status:** Not pushed (no Git remote configured).
