@@ -215,3 +215,11 @@
   - Added `hasCsrfSessionCookie()` and `shouldAttemptRefresh()` in `client/src/services/api.js`, and gated initial `restoreSession()` in `client/src/context/AuthContext.jsx` on `hasCsrfSessionCookie()`.
   - Added production error-response security test in `server/tests/auth.test.js`; verified `npm --prefix client run build` (`149 modules`, `2.81s`), dual `npm audit` (`0 vulnerabilities`), and backend test suite (**28/28**).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 5 Final Email Verification UI Fix
+- **Phase:** Phase 5 — Post-Verification Correction
+- **Actions Performed:**
+  - Identified root cause of contradictory `"Email change link is invalid or has expired."` error after successful email change: React `StrictMode` double-invoked the `useEffect` in `VerifyEmailChangePage.jsx`, firing two `POST /api/v1/auth/verify-email-change` calls with the same single-use token (Mount #1 succeeded on the server but was discarded via `active = false`; Mount #2 failed on the consumed token and rendered the error).
+  - Created `client/src/utils/verificationGuard.js` (`runSingleUseVerification`) and updated both `VerifyEmailChangePage.jsx` and `VerifyEmailPage.jsx` to deduplicate verification requests per token key and stabilize context callback refs (`clearSessionRef`, `refreshUserRef`) with `handledSuccessRef`.
+  - Added `client/tests/verificationGuard.test.js` (**6/6** passed), re-ran backend auth tests (**28/28** passed), rebuilt frontend (`150 modules`, `2.56s`), and ran dual `npm audit` (`0 vulnerabilities` each).
+- **Push Status:** Not pushed (no Git remote configured).

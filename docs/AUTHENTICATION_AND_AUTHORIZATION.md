@@ -55,3 +55,7 @@
 - **Public vs. Private User Serializers (`server/src/utils/tokens.js`):**
   - `sanitizePublicUser`: returns only `{ id, fullName, username, role, headline, bio, avatarUrl, isOnline, lastSeenAt, createdAt }` (excludes `email`, `pendingEmail`, `emailVerified`, `emailVerifiedAt`, `isActive`, `passwordHash`). Required for all future author/member/peer population endpoints.
   - `sanitizePrivateUser` (aliased as `sanitizeUser`): extends public fields with `email`, `emailVerified`, `emailVerifiedAt`, `pendingEmail`, `isActive`, and `updatedAt` strictly for authenticated self-account responses.
+- **Single-Use Verification Deduplication (Frontend):**
+  - `client/src/utils/verificationGuard.js` (`runSingleUseVerification`) deduplicates `POST /api/v1/auth/verify-email-change` and `POST /api/v1/auth/verify-email` calls per unique token key during the current page session.
+  - Prevents React `StrictMode` double-effects and remounts from firing a second request that consumes/fails the single-use token and discards the first request's success response.
+  - `VerifyEmailChangePage.jsx` clears local auth state (`clearSession()`) once upon confirmed success and renders an unambiguous `role="status"` success state or `role="alert"` error state for genuinely invalid, expired, or previously consumed tokens.
