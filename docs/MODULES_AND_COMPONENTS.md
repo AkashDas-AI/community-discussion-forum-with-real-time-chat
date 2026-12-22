@@ -80,9 +80,9 @@
 | `AppRoutes` | `*` | Configures `AuthLayout` routes, `AppLayout` routes, default `/`, and `*` 404 | Implemented |
 | `LoginPage` / `RegisterPage` | `/login`, `/register` | Form validation, show/hide password toggle, UI-only feedback (real auth in Phase 5) | Implemented (UI-Only) |
 | `DashboardPage` | `/dashboard` | Bento summary stats, trending/recent discussions, popular communities, activity preview | Implemented (Mock Data) |
-| `DiscussionsPage` | `/discussions` | Search, category filter, sorting (`newest`, `oldest`, `popular`), load-more pagination | Implemented (Mock Data) |
-| `CreateDiscussionPage` | `/discussions/create` | Form validation, character counters, and local-only submission preview (persistence in Phase 6) | Implemented (UI Preview) |
-| `DiscussionDetailPage` | `/discussions/:id` | Route lookup, Not Found fallback, client-side like toggle, nested comments, local comment composer | Implemented (UI Preview) |
+| `DiscussionsPage` | `/discussions` | Real backend discussion list (`GET /api/v1/discussions`), debounced search, category filter, sort, pagination, loading/error/empty states | Implemented (Phase 6 Task 2) |
+| `CreateDiscussionPage` | `/discussions/create` | Real discussion composer (`POST /api/v1/discussions`), email-verification banner, validation matching backend Zod rules, field-error mapping | Implemented (Phase 6 Task 2) |
+| `DiscussionDetailPage` | `/discussions/:id` | Real discussion detail (`GET /api/v1/discussions/:id`), 404/error states, author/moderator/admin Edit & Delete modals (`PATCH`/`DELETE`) | Implemented (Phase 6 Task 2) |
 | `CommunitiesPage` | `/communities` | Community search, Bento grid, client-side Join/Leave toggles | Implemented (Mock Data) |
 | `CommunityDetailPage` | `/communities/:id` | Route lookup, Not Found fallback, header, client-side Join/Leave, community discussions | Implemented (Mock Data) |
 | `ChatPage` | `/chat` | Responsive desktop split / mobile list-detail chat interface with temporary local messages | Implemented (UI Preview) |
@@ -98,6 +98,8 @@
 - `client/src/utils/validation.js`: Shared email validation helper (`isValidEmail`) used by `LoginPage` and `RegisterPage`.
 - `client/src/services/api.js`: Centralized Axios client with `withCredentials: true`, automatic `X-CSRF-Token` header attachment, and single-flight `401` refresh queue.
 - `client/src/services/authService.js`: Typed/clean API wrappers for `/auth/{register,login,refresh,logout,logout-all,me}` and `extractApiError`.
+- `client/src/services/discussionService.js`: API client wrappers for `/discussions` (`list`, `getById`, `create`, `update`, `delete`) with `AbortController` support and `formatDiscussionError`.
+- `client/src/utils/discussionUtils.js`: Shared discussion categories/sorts/limits, `parseDiscussionTags`, `validateDiscussionForm`, `canManageDiscussion`, and `buildListDiscussionsParams`.
 - `client/src/context/AuthContext.jsx`: Centralized authentication state, session restoration (`GET /auth/me`), and `BroadcastChannel` cross-tab logout sync.
 - `client/src/components/auth/{ProtectedRoute,GuestRoute}.jsx`: Route guards redirecting unauthenticated/authenticated users appropriately with loading states.
 - `client/src/index.css`: Tailwind CSS v4 `@theme` design tokens (Primary `#4F46E5`, Accent `#6366F1`, Ink `#0F172A`, Muted `#64748B`, Canvas `#F8FAFC`, Surface `#FFFFFF`, Border `#E2E8F0`, Success `#16A34A`), Inter font stack, accessible focus-visible outlines, `.surface-card`, `.surface-glass`, and `.bento-grid`.

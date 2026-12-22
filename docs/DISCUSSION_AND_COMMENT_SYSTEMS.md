@@ -15,7 +15,13 @@
   - **Validators:** `server/src/validators/discussion.validators.js` validates ObjectIds, title (`10–120` chars), content (`20–10000` chars), optional nullable `community` (preserving omitted `undefined` on partial `PATCH` updates), `category` (`COMMUNITY_CATEGORIES`), deduplicated lowercase `tags` (max `5`, each max `30` chars), and list query parameters (`page`, `limit` max `50`, `q`, `community`, `category`, `author`, `tag`, `sort`).
   - **Service:** `server/src/services/discussion.service.js` implements `createDiscussion`, `getDiscussionById`, `listDiscussions`, `updateDiscussion`, and `deleteDiscussion` using soft deletes (`isDeleted: true`), allowlisted sorting (`newest`, `oldest`, `popular`, `most_commented`), MongoDB `$text` search over the existing text index, `sanitizePublicUser` author serialization (with `Deleted User` fallback), and `isLikedByCurrentUser` without exposing raw `likes` arrays.
   - **Controller & Routes:** `server/src/controllers/discussion.controller.js` and `server/src/routes/discussion.routes.js` mounted at `/api/v1/discussions`. All routes require `requireAuth`; write routes (`POST`, `PATCH`, `DELETE`) also enforce `requireCsrf` and `requireVerifiedEmail`; updates/deletes enforce author ownership or elevated role (`moderator`, `admin`).
-  - **Frontend API Integration:** *Reserved for Phase 6 Task 2.*
+  - **Frontend API Integration — Implemented (Phase 6 Task 2):**
+    - `client/src/services/discussionService.js` integrates with `/api/v1/discussions` via the shared Axios client (`withCredentials`, CSRF header, single-flight refresh) and supports request cancellation via `AbortController`.
+    - `client/src/utils/discussionUtils.js` mirrors backend validation rules (`title` 10–120, `content` 20–10000, max 5 tags of max 30 chars), permission checks (`canManageDiscussion`), and query param builders.
+    - `DiscussionsPage.jsx` uses real backend pagination, debounced search (`300ms`), category filtering, sorting (`newest`, `oldest`, `popular`, `most_commented`), `AbortController` + request-sequence guards, and loading/error/retry/empty states.
+    - `CreateDiscussionPage.jsx` enforces email-verification UX (`user.emailVerified` warning + `/verify-email` link), validates inputs, maps server `VALIDATION_ERROR` field errors, and navigates to `/discussions/:id` on creation.
+    - `DiscussionDetailPage.jsx` fetches live details, renders `Deleted User` fallback safely, and provides author/moderator/admin-aware Edit and Delete confirmation modals (`PATCH`/`DELETE`). Comments and reactions remain deferred to Phase 7.
+    - `DiscussionCard.jsx` supports both live API discussion objects and legacy mock items so unmigrated views (`CommunityDetailPage`) continue working cleanly.
 
 ---
 
