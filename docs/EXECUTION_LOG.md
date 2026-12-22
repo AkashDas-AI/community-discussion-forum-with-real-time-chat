@@ -321,3 +321,16 @@
   - Implemented deterministic SHA-256 ObjectIds, non-destructive idempotency, active `Discussion.commentCount` recalculation (excluding soft-deleted comments), and `Discussion.likeCount = 0` normalization scoped strictly to targeted discussions.
   - Added `server/tests/seedComments.test.js` (**6/6** passed); verified complete backend suite (**67/67** passed, 29 suites, `7.19s`), `--help`, and dual `npm audit` (`0 vulnerabilities` each). Not executed against live Atlas.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 7: Final Closure & Manual Verification Synchronization
+- **Phase:** Phase 7 — Official Closure
+- **Actions Performed:**
+  - Recorded all six user-reported manual verification checks in `TESTING_REPORTS.md` and `EXECUTION_LOG.md`:
+    1. Top-level comment & reply creation, reload persistence, and accurate counts passed.
+    2. `Newest First` / `Oldest First` sorting and `Load More` pagination passed (`6` remaining top-level comments loaded without duplicates; replies nested correctly).
+    3. Editing comments & replies passed (content persisted, `Edited` indicators displayed, counts unchanged).
+    4. Reply deletion, childless top-level deletion, and parent deletion preserving replies passed (counts decremented accurately and persisted).
+    5. Unverified-account restrictions passed (warning displayed, submission/edit/delete restricted).
+    6. Desktop & mobile responsive layouts passed with no application-related browser console errors.
+  - Retained known limitations `P6-01` (cross-account browser authorization not manually tested; only one verified account available) and `P7-01` (non-transactional comment soft delete and `Discussion.commentCount` decrement).
+- **Push Status:** Not pushed (no Git remote configured).
