@@ -26,7 +26,7 @@
 | `socket.io` | `4.8.4` | Real-time WebSocket server |
 | `helmet` | `8.3.1` | HTTP security headers |
 | `express-rate-limit` | `7.5.1` | Request rate limiting |
-| `zod` | `3.25.76` | Schema-based request validation (final `3.x` release; major upgrade to `4.x` tracked as pre-Phase 3 security decision) |
+| `zod` | `4.6.7` | Schema-based environment and request validation (upgraded from `3.25.76` in Phase 3 Task 2) |
 | `nodemon` (dev) | `3.1.11` | Auto-reload development server (downgraded from `3.1.14` via `npm audit fix` to resolve `minimatch` advisory) |
 
 ### 2.2 Frontend Dependencies (`client/package.json` — ES Modules `"type": "module"`)
@@ -60,8 +60,12 @@
 | :--- | :--- | :--- | :--- |
 | `PORT` | Server | Yes | Express HTTP server port (default `5000`) |
 | `NODE_ENV` | Server | Yes | Runtime environment (`development` / `production`) |
-| `CLIENT_URL` | Server | Yes | Allowed frontend origin for CORS (default `http://localhost:5173`) |
+| `CLIENT_URL` | Server | Yes (Prod) | Allowed frontend origin for CORS (defaults to `http://localhost:5173` in non-production; required in `production`) |
+| `API_PREFIX` | Server | No | Versioned REST API prefix (default `/api/v1`) |
 | `JSON_BODY_LIMIT` | Server | No | Maximum JSON/URL-encoded request payload size (default `100kb`) |
+| `RATE_LIMIT_WINDOW_MS` | Server | No | Rate-limit window in milliseconds (default `900000` / 15 min) |
+| `RATE_LIMIT_MAX` | Server | No | Max general API requests per window per IP (default `100`) |
+| `AUTH_RATE_LIMIT_MAX` | Server | No | Max auth requests per window per IP for Phase 5 `authRateLimiter` (default `20`) |
 | `MONGODB_URI` | Server | Phase 4+ | MongoDB Atlas connection string placeholder |
 | `JWT_SECRET` | Server | Phase 5+ | Secret key for signing JWTs |
 | `JWT_EXPIRES_IN` | Server | Phase 5+ | JWT expiration duration (e.g., `7d`) |

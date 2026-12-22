@@ -30,8 +30,8 @@ The **Community Discussion Forum with Real-Time Chat** follows a **modular monol
 
 ## 3. Data Flow (Client ↔ Server ↔ Database)
 
-- **Phase 3 Task 1 Baseline:** `HTTP Request → Express Middleware (helmet, cors, express.json/urlencoded) → Router (/api/v1/health or /api/health) → health.controller.js → health.service.js → sendSuccess JSON Response`.
-- **Planned Layering (Phases 3 Task 2 – Phase 8):** `Routes → Validators (Zod) → Middleware (Auth/Rate Limit/Error Handler) → Controllers → Services → Mongoose Models → MongoDB Atlas`.
+- **Phase 3 Task 2 Baseline:** `HTTP Request → Express Middleware (helmet, cors, express.json/urlencoded, apiRateLimiter on /api/v1) → Router → [validate(schema)] → Controller → Service → sendSuccess | (notFoundHandler → errorHandler)`.
+- **Planned Layering (Phases 4–8):** `Routes → Validators (Zod 4) → Middleware (Auth/Rate Limit) → Controllers → Services → Mongoose Models → MongoDB Atlas`.
 
 ---
 

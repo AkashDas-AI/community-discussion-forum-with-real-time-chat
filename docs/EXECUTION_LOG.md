@@ -107,3 +107,13 @@
   - Refactored `server/server.js` to use `http.createServer(app)` with `SIGTERM`/`SIGINT` graceful shutdown handlers and updated `server/.env.example` with `JSON_BODY_LIMIT=100kb`.
   - Verified backend JS syntax (`node --check`), server startup, and `200` responses from both `/api/health` and `/api/v1/health`.
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 3 (Task 2): Backend Security, Validation & Error Handling
+- **Phase:** Phase 3 — Task 2 (Security, Validation & Error Handling)
+- **Actions Performed:**
+  - Upgraded `zod` to `4.6.7` (`npm --prefix server install zod@^4.6.7`), resolving `GHSA-mrhx-c7xc-m3w5` (`npm audit` reduced from 3 to 2 critical `mongoose`/`mongodb` findings).
+  - Implemented Zod 4 startup environment validation in `server/src/config/env.js` and updated `server/.env.example`.
+  - Created `AppError.js`, `notFound.middleware.js`, `error.middleware.js`, `validate.middleware.js`, `rateLimit.middleware.js`, and `common.validators.js`.
+  - Integrated `apiRateLimiter` on `/api/v1`, `notFoundHandler`, `errorHandler`, `trust proxy` in production, and duplicate-signal-safe graceful shutdown in `server/server.js`.
+  - Verified JS syntax, invalid env rejection (`exit 1`), `/api/health` (`200`), `/api/v1/health` (`200` + `RateLimit` header), unknown route (`404 ROUTE_NOT_FOUND`), and malformed JSON (`400 INVALID_JSON`).
+- **Push Status:** Not pushed (no Git remote configured).

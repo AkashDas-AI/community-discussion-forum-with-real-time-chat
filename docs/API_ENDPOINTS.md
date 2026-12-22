@@ -11,7 +11,7 @@
 - **Content-Type:** `application/json` (request body limit configured via `JSON_BODY_LIMIT`, default `100kb`)
 - **Standard Success Envelope:** `{ "success": true, "data": ... }` (via `sendSuccess`)
 - **Authentication Header / Cookie:** *Reserved for Phase 5*
-- **Standard Error Format:** *Reserved for Phase 3 Task 2 (centralized error handling)*
+- **Standard Error Format:** `{ "success": false, "error": { "code": "...", "message": "...", "details?": [...], "stack?": "..." } }` (`details` on `VALIDATION_ERROR` and `stack` are omitted in `production`)
 
 ---
 

@@ -13,11 +13,12 @@
 | :--- | :--- | :--- |
 | Password Storage | `bcryptjs` installed (`2.4.3`); hashing to be implemented in Phase 5 | Pending (Phase 5) |
 | Token / Session Security | `jsonwebtoken` installed (`9.0.3`); JWT auth to be implemented in Phase 5 | Pending (Phase 5) |
-| Input Validation & Sanitization | `zod` installed (`3.25.76`); validators to be implemented in Phases 3–7 | Pending (Phase 3+) |
-| CORS Policy | `cors` (`2.8.6`) configured in `server/app.js` with `CLIENT_URL` origin & `credentials: true` | Baseline Configured |
-| Security Headers (e.g., Helmet) | `helmet` (`8.3.1`) enabled globally in `server/app.js` | Baseline Configured |
-| Rate Limiting & Brute-Force Protection | `express-rate-limit` installed (`7.5.1`); to be wired in Phase 3 / Phase 11 | Pending (Phase 3+) |
-| Injection & XSS Protection | Mongoose ODM + Zod validation + Helmet planned | Pending (Phase 3+) |
+| Input Validation & Sanitization | `zod` upgraded to `4.6.7`; `validate()` middleware (`server/src/middleware/validate.middleware.js`) and `common.validators.js` implemented | Implemented (Middleware Ready) |
+| Environment Validation | Zod 4 startup schema in `server/src/config/env.js` validates `NODE_ENV`, `PORT`, `CLIENT_URL` (required in production), `API_PREFIX`, `JSON_BODY_LIMIT`, and rate-limit settings | Implemented |
+| CORS Policy | `cors` (`2.8.6`) in `server/src/config/cors.js` with `env.clientUrl`, `credentials: true`, explicit methods/headers | Implemented |
+| Security Headers (e.g., Helmet) | `helmet` (`8.3.1`) enabled globally in `server/app.js` | Implemented |
+| Rate Limiting & Brute-Force Protection | `express-rate-limit` (`7.5.1`) `apiRateLimiter` active on `/api/v1` (100 req/15m); `authRateLimiter` prepared for Phase 5 (20 req/15m, not yet mounted) | Implemented (`/api/v1`) |
+| Error Information Disclosure | `errorHandler` hides stack traces and internal validation details in `production` | Implemented |
 | Socket.IO Auth & Payload Validation | `socket.io` (`4.8.4`) installed; socket auth middleware planned for Phase 8 | Pending (Phase 8) |
 | Secret & Repo Hygiene | `.gitignore` excludes `.env` and `.env.*` while tracking `server/.env.example` | Configured |
 
@@ -30,6 +31,10 @@
 ---
 
 ## 3. Security Audit Notes
+
+### 2026-12-22 — Phase 3 (Task 2) Zod 4 Upgrade & Audit Update
+- **Resolved:** Upgraded `zod` from `3.25.76` to `4.6.7`, eliminating `GHSA-mrhx-c7xc-m3w5` (High).
+- **Remaining Unresolved Vulnerabilities (`server/`):** `2 critical` (`mongoose@8.24.15` / `mongodb@6.20.0`) — deferred to Phase 4 when Mongoose/MongoDB connection is implemented.
 
 ### 2026-12-18 — Phase 1 Final Dependency Security Review
 - **Resolved Vulnerabilities (2 Moderate — Dev Only):**
