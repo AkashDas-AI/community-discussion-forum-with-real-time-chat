@@ -137,6 +137,11 @@ export function AuthProvider({ children }) {
 
   const clearError = useCallback(() => setAuthError(null), []);
 
+  const clearSession = useCallback(() => {
+    clearAuthState();
+    broadcastAuthEvent('logout');
+  }, [clearAuthState, broadcastAuthEvent]);
+
   const refreshUser = useCallback(async () => {
     try {
       const res = await getMeRequest();
@@ -156,10 +161,11 @@ export function AuthProvider({ children }) {
       login,
       logout,
       logoutAll,
+      clearSession,
       refreshUser,
       clearError,
     }),
-    [user, isLoading, authError, register, login, logout, logoutAll, refreshUser, clearError]
+    [user, isLoading, authError, register, login, logout, logoutAll, clearSession, refreshUser, clearError]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

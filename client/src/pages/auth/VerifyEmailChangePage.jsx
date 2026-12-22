@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, LoadingIndicator } from '../../components/common/index.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import {
   extractApiError,
   verifyEmailChangeRequest,
@@ -8,6 +9,7 @@ import {
 
 export default function VerifyEmailChangePage() {
   const [searchParams] = useSearchParams();
+  const { clearSession } = useAuth();
   const token = searchParams.get('token') || '';
   const [status, setStatus] = useState(token ? 'verifying' : 'error');
   const [message, setMessage] = useState(
@@ -22,6 +24,7 @@ export default function VerifyEmailChangePage() {
       try {
         const res = await verifyEmailChangeRequest(token);
         if (active) {
+          clearSession();
           setStatus('success');
           setMessage(
             res?.message || 'Email address updated successfully. Please sign in again.'
@@ -41,7 +44,7 @@ export default function VerifyEmailChangePage() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, clearSession]);
 
   return (
     <div className="space-y-5">

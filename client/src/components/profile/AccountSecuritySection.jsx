@@ -19,7 +19,7 @@ import {
 import { isValidEmail } from '../../utils/validation.js';
 
 export default function AccountSecuritySection() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, clearSession, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   // Password change state
@@ -136,7 +136,7 @@ export default function AccountSecuritySection() {
     try {
       await deactivateAccountRequest(deactivatePassword);
       setDeactivateOpen(false);
-      await logout();
+      clearSession();
       navigate('/login', { replace: true });
     } catch (err) {
       setDeactivateError(extractApiError(err, 'Failed to deactivate account.').message);
@@ -164,7 +164,7 @@ export default function AccountSecuritySection() {
         confirmation: 'DELETE',
       });
       setDeleteOpen(false);
-      await logout();
+      clearSession();
       navigate('/login', { replace: true });
     } catch (err) {
       setDeleteError(extractApiError(err, 'Failed to delete account.').message);
