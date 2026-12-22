@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import { corsOptions } from '../config/cors.js';
+import { env } from '../config/env.js';
 import {
   assertAuthorizedConversation,
   getConversationRoom,
@@ -72,6 +73,32 @@ function validateSocketPayload(schema, payload) {
   return { ok: true, data: parsed.data };
 }
 
+export function normalizeOrigin(origin) {
+  if (typeof origin !== 'string' || !origin.trim()) return '';
+  try {
+    return new URL(origin.trim()).origin.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+export function isAllowedSocketOrigin(origin, allowedOrigin = env.clientUrl) {
+  const normalizedRequestOrigin = normalizeOrigin(origin);
+  const normalizedAllowedOrigin = normalizeOrigin(allowedOrigin);
+  if (!normalizedRequestOrigin || !normalizedAllowedOrigin) {
+    return false;
+  }
+  return normalizedRequestOrigin === normalizedAllowedOrigin;
+}
+
+export function verifySocketOrigin(req, callback) {
+  if (!isAllowedSocketOrigin(req?.headers?.origin)) {
+    callback('Origin not allowed.', false);
+    return;
+  }
+  callback(null, true);
+}
+
 export function initSocketServer(httpServer) {
   if (ioInstance) {
     return ioInstance;
@@ -79,6 +106,7 @@ export function initSocketServer(httpServer) {
 
   const io = new Server(httpServer, {
     cors: corsOptions,
+    allowRequest: verifySocketOrigin,
     pingInterval: 25_000,
     pingTimeout: 20_000,
     maxHttpBufferSize: 64 * 1024, // 64KB max packet size

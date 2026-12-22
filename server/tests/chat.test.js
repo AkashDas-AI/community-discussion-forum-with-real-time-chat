@@ -34,6 +34,8 @@ import {
   closeSocketServer,
   getSocketServer,
   initSocketServer,
+  isAllowedSocketOrigin,
+  verifySocketOrigin,
 } from '../src/sockets/index.js';
 import {
   conversationKeySchema,
@@ -519,5 +521,39 @@ describe('Socket.IO singleton lifecycle', () => {
 
     await closeSocketServer();
     assert.equal(getSocketServer(), null);
+  });
+
+  it('enforces explicit Origin validation on handshakes to prevent CSWSH', () => {
+    assert.equal(isAllowedSocketOrigin(env.clientUrl, env.clientUrl), true);
+    assert.equal(isAllowedSocketOrigin(`${env.clientUrl}/`, env.clientUrl), true);
+    assert.equal(isAllowedSocketOrigin('https://evil.example', env.clientUrl), false);
+    assert.equal(
+      isAllowedSocketOrigin(`${env.clientUrl}.evil.example`, env.clientUrl),
+      false
+    );
+    assert.equal(isAllowedSocketOrigin(undefined, env.clientUrl), false);
+    assert.equal(isAllowedSocketOrigin('', env.clientUrl), false);
+    assert.equal(isAllowedSocketOrigin('not-a-url', env.clientUrl), false);
+
+    // Verify allowRequest callback contract
+    let allowedResult = null;
+    verifySocketOrigin({ headers: { origin: env.clientUrl } }, (err, ok) => {
+      allowedResult = { err, ok };
+    });
+    assert.deepEqual(allowedResult, { err: null, ok: true });
+
+    let blockedResult = null;
+    verifySocketOrigin({ headers: { origin: 'https://attacker.example' } }, (err, ok) => {
+      blockedResult = { err, ok };
+    });
+    assert.equal(blockedResult.ok, false);
+    assert.equal(blockedResult.err, 'Origin not allowed.');
+
+    let missingResult = null;
+    verifySocketOrigin({ headers: {} }, (err, ok) => {
+      missingResult = { err, ok };
+    });
+    assert.equal(missingResult.ok, false);
+    assert.equal(missingResult.err, 'Origin not allowed.');
   });
 });

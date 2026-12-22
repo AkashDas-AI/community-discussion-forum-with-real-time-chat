@@ -10,7 +10,7 @@
 ### 1.1 Backend Socket.IO Server (Phase 8 Task 1)
 - **Initialization:** `server/src/sockets/index.js` attaches a singleton `Socket.IO` `Server` to the existing Node.js `http.Server` in `server/server.js` after `connectDatabase()` resolves (never creates a second server or multiple instances).
 - **Lifecycle:** `closeSocketServer()` runs cleanly before `disconnectDatabase()` during graceful `SIGTERM`/`SIGINT` shutdown.
-- **Configuration:** Reuses `corsOptions` (`CLIENT_URL`, `credentials: true`), `pingInterval: 25000`, `pingTimeout: 20000`, `maxHttpBufferSize: 64 * 1024` (64KB), and per-socket event rate limiting (`30` events / `10s`).
+- **Configuration:** Reuses `corsOptions` (`CLIENT_URL`, `credentials: true`), explicit Engine.IO `allowRequest: verifySocketOrigin` (validates normalized HTTP `Origin` header against `env.clientUrl` for both HTTP long-polling and WebSocket upgrades; rejects untrusted and missing origins to prevent CSWSH), `pingInterval: 25000`, `pingTimeout: 20000`, `maxHttpBufferSize: 64 * 1024` (64KB), and per-socket event rate limiting (`30` events / `10s`).
 - **Authentication:** `server/src/sockets/auth.middleware.js` authenticates handshakes strictly via the existing `HttpOnly` `access_token` cookie (rejects URL query-string tokens), reusing `verifyAccessToken`, active `Session` check, active/non-deleted `User` check, and `sanitizeUser`.
 
 ### 1.2 Frontend Chat UI Preview (Phase 2)
