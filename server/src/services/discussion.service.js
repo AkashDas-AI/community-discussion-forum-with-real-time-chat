@@ -189,16 +189,18 @@ export async function listDiscussions({
 }
 
 export async function updateDiscussion({ discussionId, user, updates }) {
-  const discussion = await Discussion.findOne({
+  const existing = await Discussion.findOne({
     _id: discussionId,
     isDeleted: false,
-  });
+  })
+    .select('_id author')
+    .lean();
 
-  if (!discussion) {
+  if (!existing) {
     throw new AppError('Discussion not found.', 404, 'DISCUSSION_NOT_FOUND');
   }
 
-  if (!canManageDiscussion(discussion.author, user)) {
+  if (!canManageDiscussion(existing.author, user)) {
     throw new AppError(
       'You do not have permission to edit this discussion.',
       403,
@@ -210,33 +212,46 @@ export async function updateDiscussion({ discussionId, user, updates }) {
     await ensureCommunityExists(updates.community);
   }
 
-  if (updates.title !== undefined) discussion.title = updates.title;
-  if (updates.content !== undefined) discussion.content = updates.content;
-  if (updates.community !== undefined) discussion.community = updates.community;
-  if (updates.category !== undefined) discussion.category = updates.category;
-  if (updates.tags !== undefined) discussion.tags = updates.tags;
-  discussion.editedAt = new Date();
+  const updateFields = { editedAt: new Date() };
+  if (updates.title !== undefined) updateFields.title = updates.title;
+  if (updates.content !== undefined) updateFields.content = updates.content;
+  if (updates.community !== undefined) updateFields.community = updates.community;
+  if (updates.category !== undefined) updateFields.category = updates.category;
+  if (updates.tags !== undefined) updateFields.tags = updates.tags;
 
-  await discussion.save();
-  await discussion.populate([
-    { path: 'author', select: AUTHOR_POPULATE_FIELDS },
-    { path: 'community', select: COMMUNITY_POPULATE_FIELDS },
-  ]);
+  const filter = { _id: discussionId, isDeleted: false };
+  if (!ELEVATED_ROLES.has(user.role)) {
+    filter.author = user.id;
+  }
 
-  return serializeDiscussion(discussion, user.id);
-}
-
-export async function deleteDiscussion({ discussionId, user }) {
-  const discussion = await Discussion.findOne({
-    _id: discussionId,
-    isDeleted: false,
-  });
+  const discussion = await Discussion.findOneAndUpdate(
+    filter,
+    { $set: updateFields },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .populate('author', AUTHOR_POPULATE_FIELDS)
+    .populate('community', COMMUNITY_POPULATE_FIELDS);
 
   if (!discussion) {
     throw new AppError('Discussion not found.', 404, 'DISCUSSION_NOT_FOUND');
   }
 
-  if (!canManageDiscussion(discussion.author, user)) {
+  return serializeDiscussion(discussion, user.id);
+}
+
+export async function deleteDiscussion({ discussionId, user }) {
+  const existing = await Discussion.findOne({
+    _id: discussionId,
+    isDeleted: false,
+  })
+    .select('_id author')
+    .lean();
+
+  if (!existing) {
+    throw new AppError('Discussion not found.', 404, 'DISCUSSION_NOT_FOUND');
+  }
+
+  if (!canManageDiscussion(existing.author, user)) {
     throw new AppError(
       'You do not have permission to delete this discussion.',
       403,
@@ -244,11 +259,23 @@ export async function deleteDiscussion({ discussionId, user }) {
     );
   }
 
-  discussion.isDeleted = true;
-  await discussion.save();
+  const filter = { _id: discussionId, isDeleted: false };
+  if (!ELEVATED_ROLES.has(user.role)) {
+    filter.author = user.id;
+  }
+
+  const deleted = await Discussion.findOneAndUpdate(
+    filter,
+    { $set: { isDeleted: true } },
+    { returnDocument: 'after' }
+  ).lean();
+
+  if (!deleted) {
+    throw new AppError('Discussion not found.', 404, 'DISCUSSION_NOT_FOUND');
+  }
 
   return {
-    id: String(discussion._id),
+    id: String(deleted._id),
     deleted: true,
   };
 }

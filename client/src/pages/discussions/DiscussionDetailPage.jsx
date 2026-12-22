@@ -58,6 +58,15 @@ export default function DiscussionDetailPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
+    setIsEditOpen(false);
+    setIsDeleteOpen(false);
+    setEditErrors({});
+    setEditSubmitError('');
+    setDeleteError('');
+    setNotice(location.state?.notice || '');
+  }, [id, location.state]);
+
+  useEffect(() => {
     const controller = new AbortController();
 
     async function fetchDiscussion() {
@@ -126,9 +135,13 @@ export default function DiscussionDetailPage() {
     setIsSaving(true);
     try {
       const updated = await updateDiscussionRequest(discussion.id, validation.payload);
-      if (updated) {
-        setDiscussion(updated);
+      if (!updated) {
+        setEditSubmitError(
+          'Unable to confirm the updated discussion. Please refresh and try again.'
+        );
+        return;
       }
+      setDiscussion(updated);
       setNotice('Discussion updated successfully.');
       setIsEditOpen(false);
     } catch (err) {
