@@ -117,3 +117,11 @@
   - Integrated `apiRateLimiter` on `/api/v1`, `notFoundHandler`, `errorHandler`, `trust proxy` in production, and duplicate-signal-safe graceful shutdown in `server/server.js`.
   - Verified JS syntax, invalid env rejection (`exit 1`), `/api/health` (`200`), `/api/v1/health` (`200` + `RateLimit` header), unknown route (`404 ROUTE_NOT_FOUND`), and malformed JSON (`400 INVALID_JSON`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 3 (Task 2 Correction): Explicit Express `TRUST_PROXY` Configuration
+- **Phase:** Phase 3 — Task 2 Correction
+- **Actions Performed:**
+  - Replaced hardcoded production `app.set('trust proxy', 1)` in `server/app.js` with `app.set('trust proxy', env.trustProxy)`.
+  - Added Zod 4 validation for `TRUST_PROXY` in `server/src/config/env.js` accepting `"false"` (default) or a positive integer hop count, and added `TRUST_PROXY=false` to `server/.env.example`.
+  - Verified valid/invalid `TRUST_PROXY` startup checks and `/api/health` + `/api/v1/health` responses with `RateLimit` headers.
+- **Push Status:** Not pushed (no Git remote configured).

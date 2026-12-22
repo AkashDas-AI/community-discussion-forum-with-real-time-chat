@@ -63,6 +63,7 @@
 | `CLIENT_URL` | Server | Yes (Prod) | Allowed frontend origin for CORS (defaults to `http://localhost:5173` in non-production; required in `production`) |
 | `API_PREFIX` | Server | No | Versioned REST API prefix (default `/api/v1`) |
 | `JSON_BODY_LIMIT` | Server | No | Maximum JSON/URL-encoded request payload size (default `100kb`) |
+| `TRUST_PROXY` | Server | No | Express proxy trust setting: `"false"` (default, ignores forwarded headers) or positive integer hop count (e.g., `1`). Production deployments must set this to match their actual trusted proxy topology. |
 | `RATE_LIMIT_WINDOW_MS` | Server | No | Rate-limit window in milliseconds (default `900000` / 15 min) |
 | `RATE_LIMIT_MAX` | Server | No | Max general API requests per window per IP (default `100`) |
 | `AUTH_RATE_LIMIT_MAX` | Server | No | Max auth requests per window per IP for Phase 5 `authRateLimiter` (default `20`) |

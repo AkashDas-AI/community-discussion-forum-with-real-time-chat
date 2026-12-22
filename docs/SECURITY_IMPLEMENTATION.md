@@ -17,7 +17,7 @@
 | Environment Validation | Zod 4 startup schema in `server/src/config/env.js` validates `NODE_ENV`, `PORT`, `CLIENT_URL` (required in production), `API_PREFIX`, `JSON_BODY_LIMIT`, and rate-limit settings | Implemented |
 | CORS Policy | `cors` (`2.8.6`) in `server/src/config/cors.js` with `env.clientUrl`, `credentials: true`, explicit methods/headers | Implemented |
 | Security Headers (e.g., Helmet) | `helmet` (`8.3.1`) enabled globally in `server/app.js` | Implemented |
-| Rate Limiting & Brute-Force Protection | `express-rate-limit` (`7.5.1`) `apiRateLimiter` active on `/api/v1` (100 req/15m); `authRateLimiter` prepared for Phase 5 (20 req/15m, not yet mounted) | Implemented (`/api/v1`) |
+| Rate Limiting & Brute-Force Protection | `express-rate-limit` (`7.5.1`) `apiRateLimiter` active on `/api/v1` (100 req/15m); `authRateLimiter` prepared for Phase 5 (20 req/15m, not yet mounted). Client IP resolution follows explicit `TRUST_PROXY` setting (`false` by default, or positive integer hop count). | Implemented (`/api/v1`) |
 | Error Information Disclosure | `errorHandler` hides stack traces and internal validation details in `production` | Implemented |
 | Socket.IO Auth & Payload Validation | `socket.io` (`4.8.4`) installed; socket auth middleware planned for Phase 8 | Pending (Phase 8) |
 | Secret & Repo Hygiene | `.gitignore` excludes `.env` and `.env.*` while tracking `server/.env.example` | Configured |
