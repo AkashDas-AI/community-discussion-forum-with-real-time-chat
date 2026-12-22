@@ -242,3 +242,12 @@
   - Integrated `DiscussionsPage.jsx` (server pagination, debounced search, category filters, sorting, `AbortController` + request-sequence guard), `CreateDiscussionPage.jsx` (email-verification banner, validation, server field errors, redirect to created thread), and `DiscussionDetailPage.jsx` (live fetch, 404/error states, author/moderator/admin Edit & Delete confirmation modals).
   - Added `client/tests/discussionUtils.test.js`; verified **11/11** frontend unit tests (`130ms`), Vite production build (`151 modules`, `2.35s`), and `npm --prefix client audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-22 — Phase 6 (Task 3): Discussion Integration Refinement, Security & Testing
+- **Phase:** Phase 6 — Task 3 (Refinement & Security Review)
+- **Actions Performed:**
+  - Converted `updateDiscussion` and `deleteDiscussion` in `server/src/services/discussion.service.js` to atomic `findOneAndUpdate` guarded by `isDeleted: false` (and `author: user.id` for non-elevated roles) to prevent concurrent update-after-delete and double-delete races.
+  - Updated `DiscussionDetailPage.jsx` to reset modal/error/notice state on route `:id` change and reject empty `updateDiscussionRequest` payloads without showing false success.
+  - Expanded `server/tests/discussion.test.js` with atomic filter and concurrent soft-delete `404` assertions.
+  - Verified syntax checks, **42/42** backend tests (`6.47s`), **11/11** frontend tests (`125ms`), Vite production build (`151 modules`, `2.25s`), and dual `npm audit` (`0 vulnerabilities` each).
+- **Push Status:** Not pushed (no Git remote configured).
