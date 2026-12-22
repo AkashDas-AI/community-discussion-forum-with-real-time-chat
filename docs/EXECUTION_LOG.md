@@ -448,3 +448,13 @@
   - Replaced `Topbar.jsx`'s Phase 10 placeholder with the live `NotificationDropdown` (unread badge, optimistic mark-read with rollback, mark-all-read, loading/empty/error states, safe `/discussions/:id` navigation).
   - Added `client/tests/notificationUtils.test.js` (**6/6** passed); verified **37/37** frontend tests (8 suites, `415ms`), Vite build (`196 modules`, `2.70s`), and `npm --prefix client audit` (`0 vulnerabilities`).
 - **Push Status:** Not pushed (no Git remote configured).
+
+### 2026-12-23 — Phase 10 (Task 4): Mandatory Development-Side Closure Review
+- **Phase:** Phase 10 — Development-Side Closure Complete (Not yet officially complete; awaiting project-owner manual verification)
+- **Actions Performed:**
+  - Reviewed full Phase 10 backend (`notification.{validators,service,controller,routes}.js`, `comment.service.js`, `routes/index.js`), frontend (`notificationUtils.js`, `notificationService.js`, `NotificationContext.jsx`, `NotificationDropdown.jsx`, `Topbar.jsx`, `AppLayout.jsx`, `ChatPage.jsx`, `socketClient.js`), and shared Socket.IO lifecycle.
+  - Caught and fixed a genuine React `StrictMode` defect in `NotificationContext.jsx`: moved `setUnreadCount` calls out of `setNotifications((prev) => ...)` state updaters using `notificationsRef` so development `StrictMode` double-invocation cannot double-increment/double-decrement the unread badge.
+  - Updated `PROJECT_OVERVIEW.md` status and row for Phase 10.
+  - Re-verified all automated checks: `node --check` (6 backend files), **96/96** backend tests (`9.23s`), **37/37** frontend tests (`433ms`), Vite build (`196 modules`, `2.51s`, `P10-01` >500 kB note), and dual `npm audit` (`0 vulnerabilities`).
+  - Retained existing known limitations (`P6-01`, `P7-01`, `P8-02`, `P8-03`, `P8-04`, `P8-05`, `P9-01`, `P9-02`, `P10-01`).
+- **Push Status:** Not pushed (no Git remote configured).

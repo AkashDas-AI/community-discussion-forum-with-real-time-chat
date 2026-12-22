@@ -1,7 +1,7 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 9 Closure Review Complete — Manual Verification Pending)
-> **Last Updated:** 2026-12-22
+> **Document Status:** Active (Phase 10 Closure Review Complete — Manual Verification Pending)
+> **Last Updated:** 2026-12-23
 
 ---
 
@@ -27,6 +27,9 @@
 
 ## 2. Debugging & Resolution Log
 
+- **2026-12-23 (Phase 10 Task 4 Closure Review — React `StrictMode` Nested State Updater):**
+  - `handleNewNotification` and `handleNotificationRead` in `client/src/context/NotificationContext.jsx` previously invoked `setUnreadCount(...)` inside `setNotifications((prev) => ...)` updater functions, which can double-fire in React `StrictMode` dev mode.
+  - Fixed by tracking `notificationsRef` and invoking `setNotifications` and `setUnreadCount` as pure sibling updates.
 - **2026-12-22 (Phase 8 Bug Fix — Legacy Messages Rejected During Editing):**
   - During manual verification, editing a visibly undeleted message created before `isDeleted` was added to `Message.model.js` returned `"Deleted messages cannot be edited."`.
   - **Root cause:** `editMessage` (and `deleteMessage`) in `server/src/services/chat.service.js` used `isDeleted: false` in the atomic `Message.findOneAndUpdate` filter. In MongoDB, `{ isDeleted: false }` does not match legacy documents where the `isDeleted` field is missing, so `findOneAndUpdate` returned `null` and triggered the `MESSAGE_DELETED` / `MESSAGE_ALREADY_DELETED` error path.
