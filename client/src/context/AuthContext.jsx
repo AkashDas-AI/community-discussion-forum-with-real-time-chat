@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { setUnauthorizedHandler } from '../services/api.js';
+import { hasCsrfSessionCookie, setUnauthorizedHandler } from '../services/api.js';
 import {
   extractApiError,
   getMeRequest,
@@ -65,6 +65,15 @@ export function AuthProvider({ children }) {
     let active = true;
 
     async function restoreSession() {
+      // Skip unnecessary /auth/me + /auth/refresh calls when no session CSRF cookie exists
+      if (!hasCsrfSessionCookie()) {
+        if (active) {
+          setUser(null);
+          setIsLoading(false);
+        }
+        return;
+      }
+
       try {
         const res = await getMeRequest();
         if (active) {

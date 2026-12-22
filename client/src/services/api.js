@@ -9,7 +9,7 @@ const CSRF_COOKIE_NAME =
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 const SKIP_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
 
-function getCookie(name) {
+export function getCookie(name = CSRF_COOKIE_NAME) {
   if (typeof document === 'undefined') return '';
   const encodedName = `${encodeURIComponent(name)}=`;
   const parts = document.cookie.split(';');
@@ -20,6 +20,31 @@ function getCookie(name) {
     }
   }
   return '';
+}
+
+export function hasCsrfSessionCookie() {
+  return Boolean(getCookie(CSRF_COOKIE_NAME));
+}
+
+export function shouldAttemptRefresh(error, hasCsrfCookie = hasCsrfSessionCookie()) {
+  const originalRequest = error?.config;
+  const status = error?.response?.status;
+  const requestUrl = originalRequest?.url || '';
+
+  if (!originalRequest || originalRequest._retry || originalRequest.skipAuthRefresh) {
+    return false;
+  }
+  if (status !== 401) {
+    return false;
+  }
+  if (SKIP_REFRESH_PATHS.some((path) => requestUrl.includes(path))) {
+    return false;
+  }
+  // Without a CSRF cookie, POST /auth/refresh cannot pass server requireCsrf protection
+  if (!hasCsrfCookie) {
+    return false;
+  }
+  return true;
 }
 
 export const api = axios.create({
@@ -66,16 +91,15 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error?.config;
-    const status = error?.response?.status;
-    const requestUrl = originalRequest?.url || '';
 
-    const shouldSkipRefresh =
-      !originalRequest ||
-      originalRequest._retry ||
-      status !== 401 ||
-      SKIP_REFRESH_PATHS.some((path) => requestUrl.includes(path));
-
-    if (shouldSkipRefresh) {
+    if (!shouldAttemptRefresh(error)) {
+      if (
+        error?.response?.status === 401 &&
+        !SKIP_REFRESH_PATHS.some((path) => (originalRequest?.url || '').includes(path)) &&
+        !hasCsrfSessionCookie()
+      ) {
+        unauthorizedHandler?.();
+      }
       return Promise.reject(error);
     }
 
