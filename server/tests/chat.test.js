@@ -5,7 +5,11 @@ import { env } from '../src/config/env.js';
 import { Message, Session, User } from '../src/models/index.js';
 import {
   assertAuthorizedConversation,
+  assertVerifiedActiveUser,
   buildConversationKey,
+  DELETED_MESSAGE_PLACEHOLDER,
+  deleteMessage,
+  editMessage,
   getConversationMetadata,
   initiateConversation,
   listConversations,
@@ -17,6 +21,8 @@ import {
   serializeMessage,
 } from '../src/services/chat.service.js';
 import {
+  deleteMessageHandler,
+  editMessageHandler,
   getConversation,
   getConversations,
   getMessages,
@@ -40,7 +46,11 @@ import {
 } from '../src/sockets/index.js';
 import {
   conversationKeySchema,
+  conversationMessageParamSchema,
+  editMessageBodySchema,
   listMessagesQuerySchema,
+  socketDeleteMessageSchema,
+  socketEditMessageSchema,
   socketSendMessageSchema,
 } from '../src/validators/chat.validators.js';
 import { signAccessToken } from '../src/utils/tokens.js';
@@ -295,9 +305,12 @@ describe('Chat service authorization, persistence, idempotency, and receipts', (
     const origMsgCreate = Message.create;
 
     try {
-      User.findById = () => ({
+      User.findById = (id) => ({
         select: () => ({
-          lean: async () => ({ _id: USER_B, isActive: true, isDeleted: false }),
+          lean: async () =>
+            String(id) === USER_A
+              ? { _id: USER_A, isActive: true, isDeleted: false, emailVerified: true }
+              : { _id: USER_B, isActive: true, isDeleted: false, emailVerified: true },
         }),
       });
 
@@ -603,5 +616,341 @@ describe('Socket.IO singleton lifecycle', () => {
     });
     assert.equal(missingResult.ok, false);
     assert.equal(missingResult.err, 'Origin not allowed.');
+  });
+});
+
+describe('Message editing, soft deletion, and email-verification enforcement', () => {
+  it('validates edit/delete parameter and payload schemas', () => {
+    assert.equal(
+      conversationMessageParamSchema.safeParse({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+      }).success,
+      true
+    );
+    assert.equal(
+      conversationMessageParamSchema.safeParse({
+        conversationKey: CONV_KEY,
+        messageId: 'bad-id',
+      }).success,
+      false
+    );
+    assert.equal(editMessageBodySchema.safeParse({ content: '  Updated  ' }).success, true);
+    assert.equal(editMessageBodySchema.safeParse({ content: '   ' }).success, false);
+    assert.equal(
+      socketEditMessageSchema.safeParse({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+        content: 'Edited text',
+      }).success,
+      true
+    );
+    assert.equal(
+      socketDeleteMessageSchema.safeParse({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+      }).success,
+      true
+    );
+  });
+
+  it('assertVerifiedActiveUser checks live MongoDB account status and emailVerified', async () => {
+    const origUserFindById = User.findById;
+    try {
+      User.findById = () => ({ select: () => ({ lean: async () => null }) });
+      await assert.rejects(
+        () => assertVerifiedActiveUser(USER_A),
+        (err) => err.statusCode === 401 && err.code === 'ACCOUNT_NOT_FOUND'
+      );
+
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: false, isDeleted: false, emailVerified: true }),
+        }),
+      });
+      await assert.rejects(
+        () => assertVerifiedActiveUser(USER_A),
+        (err) => err.statusCode === 401 && err.code === 'ACCOUNT_INACTIVE'
+      );
+
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: true, isDeleted: false, emailVerified: false }),
+        }),
+      });
+      await assert.rejects(
+        () => assertVerifiedActiveUser(USER_A),
+        (err) => err.statusCode === 403 && err.code === 'EMAIL_NOT_VERIFIED'
+      );
+
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: true, isDeleted: false, emailVerified: true }),
+        }),
+      });
+      const ok = await assertVerifiedActiveUser(USER_A);
+      assert.equal(ok.emailVerified, true);
+    } finally {
+      User.findById = origUserFindById;
+    }
+  });
+
+  it('blocks unverified senders from sendMessage, editMessage, and deleteMessage', async () => {
+    const origUserFindById = User.findById;
+    try {
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: true, isDeleted: false, emailVerified: false }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          sendMessage({
+            conversationKey: CONV_KEY,
+            senderId: USER_A,
+            content: 'Blocked',
+          }),
+        (err) => err.statusCode === 403 && err.code === 'EMAIL_NOT_VERIFIED'
+      );
+      await assert.rejects(
+        () =>
+          editMessage({
+            conversationKey: CONV_KEY,
+            messageId: MSG_ID,
+            senderId: USER_A,
+            content: 'Blocked edit',
+          }),
+        (err) => err.statusCode === 403 && err.code === 'EMAIL_NOT_VERIFIED'
+      );
+      await assert.rejects(
+        () =>
+          deleteMessage({
+            conversationKey: CONV_KEY,
+            messageId: MSG_ID,
+            senderId: USER_A,
+          }),
+        (err) => err.statusCode === 403 && err.code === 'EMAIL_NOT_VERIFIED'
+      );
+    } finally {
+      User.findById = origUserFindById;
+    }
+  });
+
+  it('edits own message preserving createdAt, rejects non-sender and deleted messages', async () => {
+    const origUserFindById = User.findById;
+    const origMsgFindOne = Message.findOne;
+    const origMsgFindOneAndUpdate = Message.findOneAndUpdate;
+    const createdAt = new Date('2026-12-22T09:00:00.000Z');
+
+    try {
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: true, isDeleted: false, emailVerified: true }),
+        }),
+      });
+
+      // Non-sender rejected
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_B, isDeleted: false }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          editMessage({
+            conversationKey: CONV_KEY,
+            messageId: MSG_ID,
+            senderId: USER_A,
+            content: 'Nope',
+          }),
+        (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
+      );
+
+      // Deleted message rejected
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_A, isDeleted: true }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          editMessage({
+            conversationKey: CONV_KEY,
+            messageId: MSG_ID,
+            senderId: USER_A,
+            content: 'Nope',
+          }),
+        (err) => err.statusCode === 400 && err.code === 'MESSAGE_DELETED'
+      );
+
+      // Valid edit persists content + editedAt and preserves createdAt
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_A, isDeleted: false }),
+        }),
+      });
+      Message.findOneAndUpdate = (filter, update) => {
+        assert.deepEqual(filter, {
+          _id: MSG_ID,
+          conversationKey: CONV_KEY,
+          sender: USER_A,
+          isDeleted: false,
+        });
+        assert.equal(update.$set.content, 'Edited hello');
+        assert.ok(update.$set.editedAt instanceof Date);
+        return {
+          _id: MSG_ID,
+          conversationKey: CONV_KEY,
+          sender: USER_A,
+          recipient: USER_B,
+          content: update.$set.content,
+          editedAt: update.$set.editedAt,
+          isDeleted: false,
+          deletedAt: null,
+          status: 'delivered',
+          createdAt,
+        };
+      };
+
+      const edited = await editMessage({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+        senderId: USER_A,
+        content: 'Edited hello',
+      });
+      assert.equal(edited.content, 'Edited hello');
+      assert.equal(edited.createdAt.toISOString(), createdAt.toISOString());
+      assert.ok(edited.editedAt instanceof Date);
+
+      // Controller 200 envelope
+      const eRes = createMockRes();
+      await editMessageHandler(
+        {
+          user: { id: USER_A },
+          validated: {
+            params: { conversationKey: CONV_KEY, messageId: MSG_ID },
+            body: { content: 'Edited hello' },
+          },
+        },
+        eRes,
+        (e) => {
+          throw e;
+        }
+      );
+      assert.equal(eRes.statusCode, 200);
+      assert.equal(eRes.body.data.message.content, 'Edited hello');
+    } finally {
+      User.findById = origUserFindById;
+      Message.findOne = origMsgFindOne;
+      Message.findOneAndUpdate = origMsgFindOneAndUpdate;
+    }
+  });
+
+  it('soft-deletes own message, redacts content, and rejects non-sender or double delete', async () => {
+    const origUserFindById = User.findById;
+    const origMsgFindOne = Message.findOne;
+    const origMsgFindOneAndUpdate = Message.findOneAndUpdate;
+    const createdAt = new Date('2026-12-22T09:00:00.000Z');
+
+    try {
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({ _id: USER_A, isActive: true, isDeleted: false, emailVerified: true }),
+        }),
+      });
+
+      // Non-sender rejected
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_B, isDeleted: false }),
+        }),
+      });
+      await assert.rejects(
+        () => deleteMessage({ conversationKey: CONV_KEY, messageId: MSG_ID, senderId: USER_A }),
+        (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
+      );
+
+      // Already deleted rejected
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_A, isDeleted: true }),
+        }),
+      });
+      await assert.rejects(
+        () => deleteMessage({ conversationKey: CONV_KEY, messageId: MSG_ID, senderId: USER_A }),
+        (err) => err.statusCode === 400 && err.code === 'MESSAGE_ALREADY_DELETED'
+      );
+
+      // Valid soft delete overwrites content with placeholder
+      Message.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ _id: MSG_ID, sender: USER_A, isDeleted: false }),
+        }),
+      });
+      Message.findOneAndUpdate = (filter, update) => {
+        assert.equal(update.$set.isDeleted, true);
+        assert.equal(update.$set.content, DELETED_MESSAGE_PLACEHOLDER);
+        assert.ok(update.$set.deletedAt instanceof Date);
+        return {
+          _id: MSG_ID,
+          conversationKey: CONV_KEY,
+          sender: USER_A,
+          recipient: USER_B,
+          content: update.$set.content,
+          isDeleted: true,
+          deletedAt: update.$set.deletedAt,
+          editedAt: new Date(),
+          clientMessageId: 'cid-secret',
+          status: 'read',
+          createdAt,
+        };
+      };
+
+      const deleted = await deleteMessage({
+        conversationKey: CONV_KEY,
+        messageId: MSG_ID,
+        senderId: USER_A,
+      });
+      assert.equal(deleted.isDeleted, true);
+      assert.equal(deleted.content, DELETED_MESSAGE_PLACEHOLDER);
+      assert.equal(deleted.editedAt, null);
+      assert.equal(deleted.clientMessageId, null);
+      assert.equal(deleted.createdAt.toISOString(), createdAt.toISOString());
+
+      // serializeMessage independently redacts original content if isDeleted is true
+      const redacted = serializeMessage({
+        _id: MSG_ID,
+        conversationKey: CONV_KEY,
+        sender: USER_A,
+        recipient: USER_B,
+        content: 'TOP SECRET ORIGINAL TEXT',
+        isDeleted: true,
+        deletedAt: new Date(),
+        editedAt: new Date(),
+        clientMessageId: 'cid-99',
+      });
+      assert.equal(redacted.content, DELETED_MESSAGE_PLACEHOLDER);
+      assert.equal(redacted.editedAt, null);
+      assert.equal(redacted.clientMessageId, null);
+
+      // Controller 200 envelope
+      const dRes = createMockRes();
+      await deleteMessageHandler(
+        {
+          user: { id: USER_A },
+          validated: { params: { conversationKey: CONV_KEY, messageId: MSG_ID } },
+        },
+        dRes,
+        (e) => {
+          throw e;
+        }
+      );
+      assert.equal(dRes.statusCode, 200);
+      assert.equal(dRes.body.data.message.content, DELETED_MESSAGE_PLACEHOLDER);
+    } finally {
+      User.findById = origUserFindById;
+      Message.findOne = origMsgFindOne;
+      Message.findOneAndUpdate = origMsgFindOneAndUpdate;
+    }
   });
 });

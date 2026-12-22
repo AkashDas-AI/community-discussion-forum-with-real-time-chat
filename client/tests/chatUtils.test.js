@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  applyDeletedMessage,
   applyDeliveryReceipt,
+  applyEditedMessage,
   applyReadReceipt,
   clearConversationUnread,
+  DELETED_MESSAGE_PLACEHOLDER,
   deriveSocketUrl,
   generateClientMessageId,
   getMessageStatusLabel,
   mergeMessage,
   mergeMessageHistory,
+  updateConversationLastMessage,
   updateConversationPresence,
   updateConversationWithMessage,
   upsertConversation,
@@ -210,5 +214,99 @@ describe('chatUtils message merging, receipts, presence, and conversations', () 
     assert.equal(reused.length, 3);
     assert.equal(reused[0].conversationKey, 'u1:u2');
     assert.equal(reused[0].peer.isOnline, true);
+  });
+
+  it('applies edited and deleted message updates without regressing status or leaking content', () => {
+    const msgs = [
+      {
+        id: 'm1',
+        conversationKey: 'u1:u2',
+        content: 'Original text',
+        status: 'read',
+        isDeleted: false,
+        editedAt: null,
+        clientMessageId: 'cid-1',
+        createdAt: '2026-12-22T10:00:00.000Z',
+      },
+      {
+        id: 'm2',
+        conversationKey: 'u1:u2',
+        content: DELETED_MESSAGE_PLACEHOLDER,
+        status: 'delivered',
+        isDeleted: true,
+        deletedAt: '2026-12-22T10:05:00.000Z',
+      },
+    ];
+
+    const edited = applyEditedMessage(msgs, {
+      id: 'm1',
+      content: 'Edited text',
+      editedAt: '2026-12-22T10:02:00.000Z',
+      status: 'sent',
+    });
+    assert.equal(edited[0].content, 'Edited text');
+    assert.equal(edited[0].editedAt, '2026-12-22T10:02:00.000Z');
+    assert.equal(edited[0].status, 'read'); // no regression
+
+    // Deleted message ignores edits
+    const ignoreDeletedEdit = applyEditedMessage(edited, {
+      id: 'm2',
+      content: 'Should not apply',
+      editedAt: '2026-12-22T10:06:00.000Z',
+    });
+    assert.equal(ignoreDeletedEdit[1].content, DELETED_MESSAGE_PLACEHOLDER);
+
+    // Soft-delete replaces content and clears metadata while preserving id & createdAt
+    const deleted = applyDeletedMessage(ignoreDeletedEdit, {
+      id: 'm1',
+      deletedAt: '2026-12-22T10:10:00.000Z',
+    });
+    assert.equal(deleted[0].id, 'm1');
+    assert.equal(deleted[0].isDeleted, true);
+    assert.equal(deleted[0].content, DELETED_MESSAGE_PLACEHOLDER);
+    assert.equal(deleted[0].editedAt, null);
+    assert.equal(deleted[0].clientMessageId, null);
+    assert.equal(deleted[0].createdAt, '2026-12-22T10:00:00.000Z');
+
+    // Conversation lastMessage updates only when message id matches
+    const convs = [
+      {
+        conversationKey: 'u1:u2',
+        lastMessage: { id: 'm1', content: 'Original text', isDeleted: false },
+      },
+      {
+        conversationKey: 'u1:u3',
+        lastMessage: { id: 'm9', content: 'Unrelated', isDeleted: false },
+      },
+    ];
+    const afterLastEdit = updateConversationLastMessage(convs, {
+      conversationKey: 'u1:u2',
+      id: 'm1',
+      content: 'Edited text',
+      editedAt: '2026-12-22T10:02:00.000Z',
+      isDeleted: false,
+    });
+    assert.equal(afterLastEdit[0].lastMessage.content, 'Edited text');
+    assert.equal(afterLastEdit[1].lastMessage.content, 'Unrelated');
+
+    const afterLastDelete = updateConversationLastMessage(afterLastEdit, {
+      conversationKey: 'u1:u2',
+      id: 'm1',
+      content: 'Original leak attempt',
+      isDeleted: true,
+      deletedAt: '2026-12-22T10:10:00.000Z',
+    });
+    assert.equal(afterLastDelete[0].lastMessage.content, DELETED_MESSAGE_PLACEHOLDER);
+    assert.equal(afterLastDelete[0].lastMessage.isDeleted, true);
+    assert.equal(afterLastDelete[0].lastMessage.editedAt, null);
+
+    // Non-matching message id leaves conversation untouched
+    const ignored = updateConversationLastMessage(afterLastDelete, {
+      conversationKey: 'u1:u2',
+      id: 'older-msg',
+      content: 'Old edit',
+      isDeleted: false,
+    });
+    assert.equal(ignored[0].lastMessage.content, DELETED_MESSAGE_PLACEHOLDER);
   });
 });
