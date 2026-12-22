@@ -11,10 +11,8 @@ import v1Routes from './src/routes/index.js';
 
 const app = express();
 
-// Trust first proxy when deployed behind a reverse proxy in production
-if (env.isProduction) {
-  app.set('trust proxy', 1);
-}
+// Explicit proxy trust setting (false by default; configure per deployment topology)
+app.set('trust proxy', env.trustProxy);
 
 app.use(helmet());
 app.use(cors(corsOptions));

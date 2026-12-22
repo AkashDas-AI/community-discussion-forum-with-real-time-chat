@@ -26,6 +26,18 @@ const envSchema = z
       .trim()
       .regex(/^\d+(b|kb|mb)$/i, 'JSON_BODY_LIMIT must be a size like 100kb or 1mb')
       .default('100kb'),
+    TRUST_PROXY: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .refine(
+          (val) => val === 'false' || /^[1-9]\d*$/.test(val),
+          'TRUST_PROXY must be "false" or a positive integer (e.g., 1)'
+        )
+        .transform((val) => (val === 'false' ? false : Number.parseInt(val, 10)))
+        .default(false)
+    ),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(100),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
@@ -76,6 +88,7 @@ export const env = {
   clientUrl: data.CLIENT_URL || 'http://localhost:5173',
   apiPrefix: data.API_PREFIX,
   jsonLimit: data.JSON_BODY_LIMIT,
+  trustProxy: data.TRUST_PROXY,
   rateLimitWindowMs: data.RATE_LIMIT_WINDOW_MS,
   rateLimitMax: data.RATE_LIMIT_MAX,
   authRateLimitMax: data.AUTH_RATE_LIMIT_MAX,
