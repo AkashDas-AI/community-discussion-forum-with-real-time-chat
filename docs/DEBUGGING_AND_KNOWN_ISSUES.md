@@ -1,6 +1,6 @@
 # Debugging and Known Issues
 
-> **Document Status:** Active (Phase 10 Completed — Ready for Phase 11)
+> **Document Status:** Active (Phase 11 Closure Review Complete — Manual Verification Pending)
 > **Last Updated:** 2026-12-23
 
 ---
@@ -19,7 +19,7 @@
 | P8-04 | Multi-Tab Sender Preview Sync | Info | `message:edit` and `message:delete` broadcast to `conversation:<key>` and `user:<recipientId>`. A sender's own second browser tab that is open to `/chat` without joining that conversation room may not receive live preview updates until refresh. | Limitation |
 | P8-05 | Deleted Unread Count | Info | Soft-deleted messages retain `readAt: null`, so `listConversations` and `getConversationMetadata` still include an unread deleted message in `unreadCount` until the recipient opens the thread. (Dashboard `stats.unreadMessages` excludes `isDeleted: true`.) | Limitation |
 | P9-01 | Communities Pending | Info | `CommunitiesPage` and `CommunityDetailPage` remain mock-data previews. (`Topbar` notification bell is now live as of Phase 10 Task 3.) | Expected |
-| P10-01 | Main Bundle Size >500 kB Note | Info | Moving the shared `socket.io-client` lifecycle into `AppLayout` (`NotificationProvider`) moved `socket.io-client` into the main `index` chunk (`502.49 kB`, `153.73 kB` gzip) while shrinking `ChatPage` to `24.56 kB`. Optimization via manual Rollup chunks can be considered in Phase 11/12 if desired. | Limitation |
+| P10-01 | Main Bundle Size >500 kB Note | Resolved | Added minimal `manualChunks` (`vendor`: React/Router; `realtime`: `socket.io-client`/Axios) in `client/vite.config.js`. Production build now emits **0 warnings** (`index` `347.15 kB`, `realtime` `102.21 kB`, `vendor` `52.82 kB`, `ChatPage` `24.62 kB`). | Resolved |
 | P9-02 | Dashboard Activity Window & Unread Nuance | Info | `dashboard.service.js` inspects the latest 10 active comments to produce up to 5 `recentActivity` items whose parent discussion is active; if 6+ of the newest 10 belonged to deleted discussions, fewer than 5 items would render. Also, `stats.unreadMessages` excludes `isDeleted: true`, whereas reused `listConversations` per-conversation `unreadCount` retains `P8-05`. | Limitation |
 | P1-02 | Environment & Remote | Info | Local `server/.env` is gitignored and configured with the live MongoDB Atlas URI and a 48-byte random hex `JWT_SECRET`. No root `.env.example` exists. No Git remote configured yet. | Expected |
 
