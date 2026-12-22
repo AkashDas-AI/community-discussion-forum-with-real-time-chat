@@ -95,11 +95,14 @@ function createFakeStores({ discussions = [], comments = [], author = VALID_AUTH
       }),
     }),
     countDocuments: async (filter) =>
-      [...commentStore.values()].filter(
-        (c) =>
-          String(c.discussion) === String(filter.discussion) &&
-          c.isDeleted === filter.isDeleted
-      ).length,
+      [...commentStore.values()].filter((c) => {
+        if (String(c.discussion) !== String(filter.discussion)) return false;
+        if (c.isDeleted !== filter.isDeleted) return false;
+        if ('parentComment' in filter && c.parentComment !== filter.parentComment) {
+          return false;
+        }
+        return true;
+      }).length,
     create: async (doc) => {
       createCalls += 1;
       if (commentStore.has(String(doc._id))) {
@@ -260,10 +263,26 @@ describe('Comment seed dry-run, idempotency, count & like normalization, and saf
     assert.equal(report.plannedReplies, 8); // 6 + 2
 
     const testNorm = report.normalizations.find((n) => n.discussionId === TESTING_DISC_ID);
+    assert.equal(testNorm.existingActiveTopLevel, 1);
+    assert.equal(testNorm.existingActiveReplies, 1);
+    assert.equal(testNorm.existingSeededSkipped, 0);
     assert.equal(testNorm.preservedManualCount, 2);
+    assert.equal(testNorm.plannedNewTopLevel, 25);
+    assert.equal(testNorm.plannedNewReplies, 6);
     assert.equal(testNorm.recalculatedCommentCount, 33); // 2 manual + 25 + 6
     assert.equal(testNorm.previousLikeCount, 15);
     assert.equal(testNorm.normalizedLikeCount, 0);
+
+    assert.deepEqual(report.totals, {
+      existingActiveTopLevel: 1,
+      existingActiveReplies: 1,
+      existingActiveTotal: 2,
+      existingSeededSkipped: 0,
+      existingManualPreserved: 2,
+      plannedNewTopLevel: 30,
+      plannedNewReplies: 8,
+      expectedFinalTotal: 40,
+    });
   });
 
   it('seeds comments, excludes soft-deleted comments from counts, normalizes only targeted likeCounts, and is idempotent on rerun', async () => {

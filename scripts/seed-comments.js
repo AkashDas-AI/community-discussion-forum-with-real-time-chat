@@ -417,16 +417,22 @@ export async function executeCommentSeed({
     for (const target of targets) {
       const missingTop = target.topLevel.filter((c) => !existingIdSet.has(String(c._id)));
       const missingReplies = target.replies.filter((r) => !existingIdSet.has(String(r._id)));
-      const skippedHere =
-        target.topLevel.length +
-        target.replies.length -
-        missingTop.length -
-        missingReplies.length;
+      const skippedTopLevel = target.topLevel.length - missingTop.length;
+      const skippedReplies = target.replies.length - missingReplies.length;
+      const skippedHere = skippedTopLevel + skippedReplies;
 
-      const currentActiveCount = await commentModel.countDocuments({
-        discussion: target.doc._id,
-        isDeleted: false,
-      });
+      const [currentActiveCount, existingActiveTopLevel] = await Promise.all([
+        commentModel.countDocuments({
+          discussion: target.doc._id,
+          isDeleted: false,
+        }),
+        commentModel.countDocuments({
+          discussion: target.doc._id,
+          parentComment: null,
+          isDeleted: false,
+        }),
+      ]);
+      const existingActiveReplies = Math.max(0, currentActiveCount - existingActiveTopLevel);
 
       const preservedManualCount = Math.max(
         0,
@@ -441,14 +447,43 @@ export async function executeCommentSeed({
         ...target,
         missingTop,
         missingReplies,
+        skippedTopLevel,
+        skippedReplies,
         skippedHere,
         currentActiveCount,
+        existingActiveTopLevel,
+        existingActiveReplies,
         preservedManualCount,
         expectedFinalCount: currentActiveCount + missingTop.length + missingReplies.length,
         previousCommentCount: target.doc.commentCount ?? 0,
         previousLikeCount: target.doc.likeCount ?? 0,
       });
     }
+
+    const totals = plans.reduce(
+      (acc, p) => {
+        acc.existingActiveTopLevel += p.existingActiveTopLevel;
+        acc.existingActiveReplies += p.existingActiveReplies;
+        acc.existingActiveTotal += p.currentActiveCount;
+        acc.existingSeededSkipped += p.skippedHere;
+        acc.existingManualPreserved += p.preservedManualCount;
+        acc.plannedNewTopLevel += p.missingTop.length;
+        acc.plannedNewReplies += p.missingReplies.length;
+        acc.expectedFinalTotal += p.expectedFinalCount;
+        return acc;
+      },
+      {
+        existingActiveTopLevel: 0,
+        existingActiveReplies: 0,
+        existingActiveTotal: 0,
+        existingSeededSkipped: 0,
+        existingManualPreserved: 0,
+        plannedNewTopLevel: 0,
+        plannedNewReplies: 0,
+        expectedFinalTotal: 0,
+      }
+    );
+    report.totals = totals;
 
     logger.log('--- Sample Comment Seed Plan ---');
     logger.log(`Environment          : ${safeEnv.nodeEnv}`);
@@ -462,17 +497,47 @@ export async function executeCommentSeed({
     logger.log(`Existing seed skipped: ${report.skipped}`);
 
     if (dryRun) {
+      logger.log('\n--- Per-Discussion Dry-Run Breakdown ---');
       for (const p of plans) {
-        report.normalizations.push({
+        const entry = {
           discussionId: String(p.doc._id),
           title: p.doc.title,
+          existingActiveTopLevel: p.existingActiveTopLevel,
+          existingActiveReplies: p.existingActiveReplies,
+          existingSeededSkipped: p.skippedHere,
+          preservedManualCount: p.preservedManualCount,
+          plannedNewTopLevel: p.missingTop.length,
+          plannedNewReplies: p.missingReplies.length,
           previousCommentCount: p.previousCommentCount,
           recalculatedCommentCount: p.expectedFinalCount,
           previousLikeCount: p.previousLikeCount,
           normalizedLikeCount: 0,
-          preservedManualCount: p.preservedManualCount,
-        });
+        };
+        report.normalizations.push(entry);
+
+        logger.log(`* ${entry.title} (${entry.discussionId})`);
+        logger.log(
+          `    Existing active : ${entry.existingActiveTopLevel} top-level, ${entry.existingActiveReplies} replies (seeded skipped: ${entry.existingSeededSkipped}, manual preserved: ${entry.preservedManualCount})`
+        );
+        logger.log(
+          `    Planned new     : +${entry.plannedNewTopLevel} top-level, +${entry.plannedNewReplies} replies`
+        );
+        logger.log(
+          `    Counts          : commentCount ${entry.previousCommentCount} -> ${entry.recalculatedCommentCount} | likeCount ${entry.previousLikeCount} -> ${entry.normalizedLikeCount}`
+        );
       }
+
+      logger.log('\n--- Aggregate Dry-Run Totals ---');
+      logger.log(
+        `Existing active comments : ${totals.existingActiveTopLevel} top-level + ${totals.existingActiveReplies} replies = ${totals.existingActiveTotal}`
+      );
+      logger.log(
+        `Preservation guarantee   : ${totals.existingSeededSkipped} previously seeded skipped, ${totals.existingManualPreserved} manual preserved (neither will be overwritten or deleted)`
+      );
+      logger.log(
+        `Planned new comments     : ${totals.plannedNewTopLevel} top-level + ${totals.plannedNewReplies} replies = ${totals.plannedNewTopLevel + totals.plannedNewReplies}`
+      );
+      logger.log(`Expected final active    : ${totals.expectedFinalTotal}`);
       logger.log('Dry-run complete. No documents or counts were modified.');
       return report;
     }
