@@ -1,16 +1,20 @@
 # GitHub and Deployment
 
-> **Document Status:** Active (Git Workflow Configured; Remote Pending)
-> **Last Updated:** 2026-12-18
+> **Document Status:** Completed (Public GitHub Repository Published & CI Verified)
+> **Last Updated:** 2026-12-23
 
 ---
 
 ## 1. Git & GitHub Configuration
 
+- **Public Repository URL:** https://github.com/AkashDas-AI/community-discussion-forum-with-real-time-chat
+- **Visibility / Default Branch:** Public / `main`
+- **Publication Date:** 2026-12-23
 - **Local Repository:** Initialized on branch `main`
 - **Commit Author:** `Akash Das` (configured locally via `git config --local user.name "Akash Das"`)
-- **Configured Remote:** None configured yet (`git remote -v` empty)
-- **`.gitignore`:** Created in root `.gitignore`; excludes `node_modules/`, `.env`, `.env.*`, `dist/`, `build/`, logs, coverage, and OS/editor files while allowing `.env.example`
+- **Configured Remote:** `origin` -> `https://github.com/AkashDas-AI/community-discussion-forum-with-real-time-chat.git` (tracking `main...origin/main`)
+- **Repository Topics (20):** `community-forum`, `discussion-forum`, `express`, `full-stack-development`, `github-actions`, `javascript`, `jwt-authentication`, `mongodb`, `mongoose`, `nodejs`, `notifications`, `react`, `reactjs`, `real-time-chat`, `real-time-messaging`, `rest-api`, `socket-io`, `tailwindcss`, `vite`, `websocket`
+- **`.gitignore`:** Root `.gitignore` excludes `node_modules/`, `.env`, `.env.*`, `dist/`, `build/`, logs, coverage, OS/editor files, and `docs/interview-preparation/` while allowing `.env.example`
 - **Directory Preservation:** Empty planned directories under `client/` (22) and `server/src/` (9) are preserved in Git via `.gitkeep` files.
 - **License:** MIT License (`LICENSE`, Copyright 2026 Akash Das)
 
@@ -48,12 +52,16 @@ All commits follow the structured format:
 
 ---
 
-## 5. Build & Packaging
+## 5. Build & Continuous Integration
 
-*To be documented with frontend and backend build commands and artifact outputs.*
+- **Production Frontend Build:** `npm run build:client` (`vite build` with `manualChunks` splitting `vendor` and `realtime`; `196` modules, `0` warnings).
+- **GitHub Actions CI (`.github/workflows/ci.yml`):**
+  - Triggers on `push` and `pull_request` to `main`, `ubuntu-latest`, Node.js `22`, least-privilege `permissions: contents: read`.
+  - Steps: `npm --prefix server ci`, `npm --prefix client ci`, `npm test` (with scoped test-only dummy `JWT_SECRET`), `npm run build:client`, `npm --prefix server audit --audit-level=high`, `npm --prefix client audit --audit-level=high`.
+  - Verified passing run (`e11d5de`): https://github.com/AkashDas-AI/community-discussion-forum-with-real-time-chat/actions/runs/51189425376 (`148/148` tests, build clean, `0` vulnerabilities).
 
 ---
 
 ## 6. Deployment Architecture
 
-*To be documented when deployment targets, hosting services, database hosting, environment configuration, and health checks are set up.*
+No automatic production deployment is configured. For future production deployment: configure `NODE_ENV=production`, strong `JWT_SECRET`, `MONGODB_URI`, exact `CLIENT_URL`, exact `TRUST_PROXY` hop count, `COOKIE_SECURE=true`, optional `SMTP_*` variables, and verify `GET /api/v1/health/ready` returns HTTP `200`.
