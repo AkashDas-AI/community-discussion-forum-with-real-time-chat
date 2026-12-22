@@ -35,6 +35,9 @@ jobs:
         run: npm --prefix client ci
 
       - name: Run automated tests
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci_test_only_jwt_secret_not_for_production_0123456789abcdef
         run: npm test
 
       - name: Build frontend production bundle
