@@ -17,6 +17,7 @@ This folder (`docs/`) is the single source of truth for all technical documentat
 | :--- | :--- |
 | [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | Project scope, 12-phase roadmap tracker, and documentation index |
 | [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md) | System architecture, frontend-backend connection, and client-server-database data flow |
+| [APPLICATION_WORKFLOWS_AND_DATA_FLOW.md](./APPLICATION_WORKFLOWS_AND_DATA_FLOW.md) | End-to-end technical workflows, sequence diagrams, seeded data sources, and startup/shutdown lifecycle |
 | [MODULES_AND_COMPONENTS.md](./MODULES_AND_COMPONENTS.md) | Backend modules, frontend components, and internal working details |
 | [DATABASE_DESIGN.md](./DATABASE_DESIGN.md) | Schema/model definitions, relationships, indexes, and constraints |
 | [API_ENDPOINTS.md](./API_ENDPOINTS.md) | REST API routes, request/response payloads, status codes, and middleware |
@@ -49,5 +50,5 @@ This folder (`docs/`) is the single source of truth for all technical documentat
 | Phase 8 — Socket.IO Real-Time Chat | Authenticated sockets, private conversations, persistence, presence | Completed (Ready for Approval) | CSWSH Origin guard, New Chat discovery, edit/soft-delete, verification gating, 14 manual checks passed (1 untested) |
 | Phase 9 — Dashboard & UI Polishing | Full integration, loading/error/empty states, UX polish | Completed | Live `GET /api/v1/dashboard`, real-data `DashboardPage`, mock-data cleanup on Dashboard & `Topbar`, `Sidebar` Escape/user polish, `88/88` backend & `31/31` frontend tests, all 11 user manual QA checks passed |
 | Phase 10 — Notifications | Notification generation, read/unread, real-time delivery | Completed | Backend `/api/v1/notifications`, non-blocking comment/reply triggers, shared frontend `NotificationContext`/Socket.IO lifecycle, `Topbar` `NotificationDropdown`, `96/96` backend & `37/37` frontend tests, `0` audit vulnerabilities, user manual verification recorded |
-| Phase 11 — Testing | API, auth, CRUD, Socket.IO, security, and responsive QA | Closure Review Complete (Pending Manual QA) | Standardized `npm test` / `npm run test:coverage`, HTTP & live Socket.IO integration tests (`148/148` passed, `90.38%` backend / `97.98%` frontend line coverage), `manualChunks` build clean (0 warnings, `P10-01` resolved), dual audits `0` vulnerabilities |
-| Phase 12 — GitHub Upload | Final README, docs review, clean commits, GitHub publication | Pending | — |
+| Phase 11 — Testing | API, auth, CRUD, Socket.IO, security, and responsive QA | Closure Review Complete (Pending Final Approval) | Standardized `npm test` / `npm run test:coverage`, HTTP & live Socket.IO integration tests (`148/148` passed, `90.38%` backend / `97.98%` frontend line coverage), `manualChunks` build clean (0 warnings, `P10-01` resolved), dual audits `0` vulnerabilities |
+| Phase 12 — GitHub Upload | Final README, docs review, clean commits, GitHub publication | Pending | Screenshot collection finalized in `images/`; public docs reviewed; private interview notes excluded via `.gitignore` |

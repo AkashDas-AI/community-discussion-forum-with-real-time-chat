@@ -7,7 +7,7 @@
 
 ## 1. Database Engine & Connection
 
-- **Engine:** MongoDB Atlas (reused existing free M0 cluster `JobTrackerCluster`, AWS / Mumbai `ap-south-1`, database `community_forum`, dedicated least-privilege SCRAM user `community_forum_app` scoped to `readWrite@community_forum`, restricted IP access list `49.47.155.24/32`)
+- **Engine:** MongoDB Atlas (reused existing free M0 cluster `JobTrackerCluster`, AWS / Mumbai `ap-south-1`, database `community_forum`, dedicated least-privilege SCRAM user `community_forum_app` scoped to `readWrite@community_forum`, restricted IP access list `<restricted-dev-ip>/32`)
 - **ODM:** `mongoose@9.13.6` (bundled driver `mongodb@7.9.1`)
 - **Connection Module:** `server/src/config/database.js`
   - Prevents duplicate concurrent connects via `activeConnectionPromise`.
