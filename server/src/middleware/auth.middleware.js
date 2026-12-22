@@ -36,8 +36,11 @@ export async function requireAuth(req, _res, next) {
     }
 
     const user = await User.findById(payload.sub);
-    if (!user) {
+    if (!user || user.isDeleted) {
       return next(new AppError('Account not found.', 401, 'ACCOUNT_NOT_FOUND'));
+    }
+    if (user.isActive === false) {
+      return next(new AppError('This account has been deactivated.', 401, 'ACCOUNT_INACTIVE'));
     }
 
     req.user = sanitizeUser(user);

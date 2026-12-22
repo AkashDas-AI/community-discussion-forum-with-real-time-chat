@@ -128,6 +128,8 @@ export function sanitizeUser(userDoc) {
     role: obj.role,
     emailVerified: Boolean(obj.emailVerified),
     emailVerifiedAt: obj.emailVerifiedAt || null,
+    pendingEmail: obj.pendingEmail || null,
+    isActive: obj.isActive !== false,
     headline: obj.headline,
     bio: obj.bio,
     avatarUrl: obj.avatarUrl,

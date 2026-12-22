@@ -104,3 +104,38 @@ export const resetPasswordSchema = z.object({
   token: z.string().trim().min(16, 'Reset token is required').max(256),
   password: passwordSchema,
 });
+
+const currentPasswordSchema = z
+  .string()
+  .min(1, 'Current password is required')
+  .max(72, 'Password cannot exceed 72 characters')
+  .refine(
+    (value) => Buffer.byteLength(value, 'utf8') <= 72,
+    'Password cannot exceed 72 bytes'
+  );
+
+export const changePasswordSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  newPassword: passwordSchema,
+});
+
+export const changeEmailSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  newEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, 'Email cannot exceed 254 characters')
+    .email('Please provide a valid email address'),
+});
+
+export const deactivateAccountSchema = z.object({
+  currentPassword: currentPasswordSchema,
+});
+
+export const deleteAccountSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  confirmation: z.literal('DELETE', {
+    error: 'Type DELETE to confirm permanent account deletion.',
+  }),
+});

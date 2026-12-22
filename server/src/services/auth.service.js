@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
-import { AuthToken, Session, User } from '../models/index.js';
+import { AuthToken, Notification, Session, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { comparePassword, hashPassword } from '../utils/password.js';
 import {
@@ -14,6 +14,9 @@ import {
 } from '../utils/tokens.js';
 import {
   isEmailConfigured,
+  sendEmailChangedNotificationEmail,
+  sendEmailChangeVerificationEmail,
+  sendPasswordChangedEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from './email.service.js';
@@ -23,7 +26,7 @@ const GENERIC_RESEND_MESSAGE =
 const GENERIC_FORGOT_PASSWORD_MESSAGE =
   'If an account exists for that email, a password reset request has been processed.';
 
-async function issueAuthToken({ userId, type, expiresIn, fallbackMs }) {
+async function issueAuthToken({ userId, type, expiresIn, fallbackMs, metadata = {} }) {
   const now = new Date();
   // Invalidate older unused tokens of the same type for this user
   await AuthToken.updateMany(
@@ -40,6 +43,7 @@ async function issueAuthToken({ userId, type, expiresIn, fallbackMs }) {
     type,
     tokenHash,
     expiresAt,
+    metadata,
   });
 
   return rawToken;
@@ -122,7 +126,7 @@ export async function loginUser({ email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
-  if (!user) {
+  if (!user || user.isDeleted || user.isActive === false) {
     throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   }
 
@@ -207,11 +211,11 @@ export async function refreshUserSession(rawRefreshToken) {
   }
 
   const user = await User.findById(session.user);
-  if (!user) {
+  if (!user || user.isDeleted || user.isActive === false) {
     session.isRevoked = true;
     session.revokedAt = new Date();
     await session.save();
-    throw new AppError('Account not found.', 401, 'ACCOUNT_NOT_FOUND');
+    throw new AppError('Account is inactive or not found.', 401, 'ACCOUNT_INACTIVE');
   }
 
   const newJti = generateRandomToken(16);
@@ -482,4 +486,319 @@ export async function resetPasswordWithToken({ token, password }) {
   }
 
   return { message: 'Password has been reset successfully. Please sign in again.' };
+}
+
+export async function changeUserPassword({ userId, sessionId, currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || user.isDeleted || user.isActive === false) {
+    throw new AppError('Account not found or inactive.', 401, 'ACCOUNT_INACTIVE');
+  }
+
+  const isCurrentValid = await comparePassword(currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    throw new AppError('Current password is incorrect.', 401, 'INVALID_CURRENT_PASSWORD');
+  }
+
+  const isReused = await comparePassword(newPassword, user.passwordHash);
+  if (isReused) {
+    throw new AppError(
+      'New password must be different from your current password.',
+      400,
+      'PASSWORD_REUSE'
+    );
+  }
+
+  const newHash = await hashPassword(newPassword);
+  const now = new Date();
+
+  user.passwordHash = newHash;
+  await user.save();
+
+  // Revoke all other active sessions so old credentials cannot persist elsewhere
+  await Session.updateMany(
+    {
+      user: user._id,
+      _id: { $ne: sessionId },
+      isRevoked: false,
+    },
+    { $set: { isRevoked: true, revokedAt: now } }
+  );
+
+  if (isEmailConfigured()) {
+    try {
+      await sendPasswordChangedEmail({ to: user.email, fullName: user.fullName });
+    } catch (err) {
+      console.error(
+        '[AuthService] Password-changed notification failed:',
+        err?.code || 'EMAIL_DELIVERY_FAILED'
+      );
+    }
+  }
+
+  return { message: 'Password changed successfully. Other active sessions have been signed out.' };
+}
+
+export async function requestEmailChange({ userId, currentPassword, newEmail }) {
+  if (!isEmailConfigured()) {
+    throw new AppError(
+      'Email delivery service is not configured.',
+      503,
+      'EMAIL_SERVICE_UNAVAILABLE'
+    );
+  }
+
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || user.isDeleted || user.isActive === false) {
+    throw new AppError('Account not found or inactive.', 401, 'ACCOUNT_INACTIVE');
+  }
+
+  const isCurrentValid = await comparePassword(currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    throw new AppError('Current password is incorrect.', 401, 'INVALID_CURRENT_PASSWORD');
+  }
+
+  const normalizedNewEmail = newEmail.trim().toLowerCase();
+  if (normalizedNewEmail === user.email) {
+    throw new AppError(
+      'New email must be different from your current email address.',
+      400,
+      'EMAIL_UNCHANGED'
+    );
+  }
+
+  const existing = await User.findOne({ email: normalizedNewEmail }).select('_id').lean();
+  if (existing) {
+    throw new AppError('An account with this email already exists.', 409, 'EMAIL_TAKEN');
+  }
+
+  const rawToken = await issueAuthToken({
+    userId: user._id,
+    type: 'email_change',
+    expiresIn: env.auth.emailVerificationExpiresIn,
+    fallbackMs: 24 * 60 * 60 * 1000,
+    metadata: { newEmail: normalizedNewEmail },
+  });
+
+  user.pendingEmail = normalizedNewEmail;
+  await user.save();
+
+  try {
+    await sendEmailChangeVerificationEmail({
+      to: normalizedNewEmail,
+      fullName: user.fullName,
+      token: rawToken,
+    });
+  } catch (err) {
+    console.error(
+      '[AuthService] Email-change verification delivery failed:',
+      err?.code || 'EMAIL_DELIVERY_FAILED'
+    );
+  }
+
+  return {
+    message: 'A verification link has been processed for your new email address.',
+    pendingEmail: normalizedNewEmail,
+  };
+}
+
+export async function confirmEmailChange(rawToken) {
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+  let oldEmail = null;
+  let updatedUser = null;
+
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      const tokenDoc = await AuthToken.findOneAndUpdate(
+        {
+          tokenHash,
+          type: 'email_change',
+          consumedAt: null,
+          expiresAt: { $gt: now },
+        },
+        { $set: { consumedAt: now } },
+        { returnDocument: 'after', session: dbSession }
+      );
+
+      if (!tokenDoc || !tokenDoc.metadata?.newEmail) {
+        throw new AppError(
+          'Email change link is invalid or has expired.',
+          400,
+          'INVALID_EMAIL_CHANGE_TOKEN'
+        );
+      }
+
+      const newEmail = tokenDoc.metadata.newEmail;
+      const conflict = await User.findOne({
+        email: newEmail,
+        _id: { $ne: tokenDoc.user },
+      })
+        .select('_id')
+        .session(dbSession)
+        .lean();
+
+      if (conflict) {
+        throw new AppError('This email address is already in use.', 409, 'EMAIL_TAKEN');
+      }
+
+      const user = await User.findById(tokenDoc.user).session(dbSession);
+      if (!user || user.isDeleted || user.isActive === false) {
+        throw new AppError('Account not found or inactive.', 404, 'ACCOUNT_NOT_FOUND');
+      }
+
+      oldEmail = user.email;
+      user.email = newEmail;
+      user.emailVerified = true;
+      user.emailVerifiedAt = now;
+      user.pendingEmail = null;
+      await user.save({ session: dbSession });
+      updatedUser = user;
+
+      await AuthToken.updateMany(
+        { user: user._id, type: 'email_change', consumedAt: null },
+        { $set: { consumedAt: now } },
+        { session: dbSession }
+      );
+
+      // Revoke ALL active sessions to force reauthentication with updated email
+      await Session.updateMany(
+        { user: user._id, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: now } },
+        { session: dbSession }
+      );
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new AppError('This email address is already in use.', 409, 'EMAIL_TAKEN');
+    }
+    throw err;
+  } finally {
+    await dbSession.endSession();
+  }
+
+  if (oldEmail && isEmailConfigured()) {
+    try {
+      await sendEmailChangedNotificationEmail({
+        to: oldEmail,
+        fullName: updatedUser?.fullName,
+        newEmail: updatedUser?.email,
+      });
+    } catch (err) {
+      console.error(
+        '[AuthService] Email-changed notification failed:',
+        err?.code || 'EMAIL_DELIVERY_FAILED'
+      );
+    }
+  }
+
+  return sanitizeUser(updatedUser);
+}
+
+export async function deactivateUserAccount({ userId, currentPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || user.isDeleted || user.isActive === false) {
+    throw new AppError('Account not found or already inactive.', 401, 'ACCOUNT_INACTIVE');
+  }
+
+  const isCurrentValid = await comparePassword(currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    throw new AppError('Current password is incorrect.', 401, 'INVALID_CURRENT_PASSWORD');
+  }
+
+  const now = new Date();
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      await User.findByIdAndUpdate(
+        user._id,
+        {
+          $set: {
+            isActive: false,
+            deactivatedAt: now,
+            isOnline: false,
+          },
+        },
+        { session: dbSession }
+      );
+
+      await Session.updateMany(
+        { user: user._id, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: now } },
+        { session: dbSession }
+      );
+
+      await AuthToken.updateMany(
+        { user: user._id, consumedAt: null },
+        { $set: { consumedAt: now } },
+        { session: dbSession }
+      );
+    });
+  } finally {
+    await dbSession.endSession();
+  }
+
+  return { message: 'Account deactivated successfully. All sessions have been signed out.' };
+}
+
+export async function deleteUserAccount({ userId, currentPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || user.isDeleted) {
+    throw new AppError('Account not found.', 404, 'ACCOUNT_NOT_FOUND');
+  }
+
+  const isCurrentValid = await comparePassword(currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    throw new AppError('Current password is incorrect.', 401, 'INVALID_CURRENT_PASSWORD');
+  }
+
+  const now = new Date();
+  const anonymizedSuffix = String(user._id).slice(-12).toLowerCase();
+  const unusablePasswordHash = await hashPassword(generateRandomToken(24));
+
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      // Anonymize PII while preserving references for existing discussions/comments/communities/messages
+      await User.findByIdAndUpdate(
+        user._id,
+        {
+          $set: {
+            fullName: 'Deleted User',
+            username: `deleted_${anonymizedSuffix}`,
+            email: `deleted_${String(user._id)}@deleted.invalid`,
+            passwordHash: unusablePasswordHash,
+            headline: '',
+            bio: '',
+            avatarUrl: '',
+            pendingEmail: null,
+            emailVerified: false,
+            emailVerifiedAt: null,
+            isOnline: false,
+            lastSeenAt: null,
+            isActive: false,
+            isDeleted: true,
+            deletedAt: now,
+          },
+        },
+        { session: dbSession }
+      );
+
+      await Session.updateMany(
+        { user: user._id, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: now } },
+        { session: dbSession }
+      );
+
+      await AuthToken.deleteMany({ user: user._id }, { session: dbSession });
+      await Notification.deleteMany({ recipient: user._id }, { session: dbSession });
+    });
+  } finally {
+    await dbSession.endSession();
+  }
+
+  return {
+    message:
+      'Your account has been permanently deleted and personal information removed. Community discussions and comments remain anonymized.',
+  };
 }

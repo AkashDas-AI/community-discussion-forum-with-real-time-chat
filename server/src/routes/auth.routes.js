@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  changeEmail,
+  changePassword,
+  deactivateAccount,
+  deleteAccount,
   forgotPassword,
   login,
   logout,
@@ -11,12 +15,17 @@ import {
   resetPassword,
   verificationStatus,
   verifyEmail,
+  verifyEmailChange,
 } from '../controllers/auth.controller.js';
 import { requireAuth } from '../middleware/auth.middleware.js';
 import { requireCsrf } from '../middleware/csrf.middleware.js';
 import { authRateLimiter } from '../middleware/rateLimit.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import {
+  changeEmailSchema,
+  changePasswordSchema,
+  deactivateAccountSchema,
+  deleteAccountSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -53,6 +62,44 @@ router.post(
   authRateLimiter,
   validate({ body: resetPasswordSchema }),
   resetPassword
+);
+router.post(
+  '/change-password',
+  requireAuth,
+  requireCsrf,
+  authRateLimiter,
+  validate({ body: changePasswordSchema }),
+  changePassword
+);
+router.post(
+  '/change-email',
+  requireAuth,
+  requireCsrf,
+  authRateLimiter,
+  validate({ body: changeEmailSchema }),
+  changeEmail
+);
+router.post(
+  '/verify-email-change',
+  authRateLimiter,
+  validate({ body: verifyEmailSchema }),
+  verifyEmailChange
+);
+router.post(
+  '/deactivate',
+  requireAuth,
+  requireCsrf,
+  authRateLimiter,
+  validate({ body: deactivateAccountSchema }),
+  deactivateAccount
+);
+router.delete(
+  '/account',
+  requireAuth,
+  requireCsrf,
+  authRateLimiter,
+  validate({ body: deleteAccountSchema }),
+  deleteAccount
 );
 
 export default router;

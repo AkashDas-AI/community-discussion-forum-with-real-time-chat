@@ -1,11 +1,16 @@
 import { env } from '../config/env.js';
 import {
+  changeUserPassword,
+  confirmEmailChange,
+  deactivateUserAccount,
+  deleteUserAccount,
   getCurrentUser,
   loginUser,
   logoutAllUserSessions,
   logoutUser,
   refreshUserSession,
   registerUser,
+  requestEmailChange,
   requestPasswordReset,
   resendVerificationEmail,
   resetPasswordWithToken,
@@ -162,6 +167,84 @@ export async function forgotPassword(req, res, next) {
 export async function resetPassword(req, res, next) {
   try {
     const result = await resetPasswordWithToken(req.validated?.body || req.body);
+    clearAuthCookies(res);
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: result.message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const result = await changeUserPassword({
+      userId: req.user.id,
+      sessionId: req.sessionId,
+      ...(req.validated?.body || req.body),
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: result.message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function changeEmail(req, res, next) {
+  try {
+    const result = await requestEmailChange({
+      userId: req.user.id,
+      ...(req.validated?.body || req.body),
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: result.message,
+      data: { pendingEmail: result.pendingEmail },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function verifyEmailChange(req, res, next) {
+  try {
+    const user = await confirmEmailChange((req.validated?.body || req.body).token);
+    clearAuthCookies(res);
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Email address updated successfully. Please sign in again.',
+      data: { user },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deactivateAccount(req, res, next) {
+  try {
+    const result = await deactivateUserAccount({
+      userId: req.user.id,
+      ...(req.validated?.body || req.body),
+    });
+    clearAuthCookies(res);
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: result.message,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function deleteAccount(req, res, next) {
+  try {
+    const result = await deleteUserAccount({
+      userId: req.user.id,
+      ...(req.validated?.body || req.body),
+    });
     clearAuthCookies(res);
     return sendSuccess(res, {
       statusCode: 200,

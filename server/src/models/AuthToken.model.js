@@ -10,7 +10,15 @@ const authTokenSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ['email_verification', 'password_reset'],
+      enum: ['email_verification', 'password_reset', 'email_change'],
+    },
+    metadata: {
+      newEmail: {
+        type: String,
+        lowercase: true,
+        trim: true,
+        default: null,
+      },
     },
     tokenHash: {
       type: String,

@@ -121,3 +121,63 @@ export async function sendPasswordResetEmail({ to, fullName, token }) {
     `,
   });
 }
+
+export async function sendPasswordChangedEmail({ to, fullName }) {
+  const safeName = escapeHtml(fullName || 'Member');
+  return sendEmail({
+    to,
+    subject: 'Your Community Forum password was changed',
+    text: `Hello ${fullName || 'Member'},\n\nYour password was changed successfully. If this was not you, reset your password immediately and contact support.`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; color: #0F172A; line-height: 1.5; max-width: 560px;">
+        <h2 style="margin-bottom: 12px;">Password changed</h2>
+        <p>Hello ${safeName},</p>
+        <p>Your Community Forum password was changed successfully. Other active sessions have been signed out.</p>
+        <p style="color: #64748B; font-size: 13px;">If you did not make this change, reset your password immediately.</p>
+      </div>
+    `,
+  });
+}
+
+export async function sendEmailChangeVerificationEmail({ to, fullName, token }) {
+  const verifyUrl = `${env.clientUrl.replace(/\/$/, '')}/verify-email-change?token=${encodeURIComponent(token)}`;
+  const safeName = escapeHtml(fullName || 'Member');
+  const safeUrl = escapeHtml(verifyUrl);
+
+  return sendEmail({
+    to,
+    subject: 'Confirm your new Community Forum email address',
+    text: `Hello ${fullName || 'Member'},\n\nConfirm your new email address by opening this link (valid for ${env.auth.emailVerificationExpiresIn}):\n${verifyUrl}\n\nIf you did not request this change, ignore this email.`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; color: #0F172A; line-height: 1.5; max-width: 560px;">
+        <h2 style="margin-bottom: 12px;">Confirm your new email address</h2>
+        <p>Hello ${safeName},</p>
+        <p>Click below to confirm changing your account email to this address. This single-use link expires in ${escapeHtml(env.auth.emailVerificationExpiresIn)}.</p>
+        <p style="margin: 24px 0;">
+          <a href="${safeUrl}" style="background: #4F46E5; color: #FFFFFF; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+            Confirm New Email
+          </a>
+        </p>
+        <p style="color: #64748B; font-size: 13px;">If you did not request this change, your current email remains unchanged.</p>
+      </div>
+    `,
+  });
+}
+
+export async function sendEmailChangedNotificationEmail({ to, fullName, newEmail }) {
+  const safeName = escapeHtml(fullName || 'Member');
+  const safeNewEmail = escapeHtml(newEmail);
+  return sendEmail({
+    to,
+    subject: 'Your Community Forum email address was updated',
+    text: `Hello ${fullName || 'Member'},\n\nYour Community Forum email address was changed to ${newEmail}. All active sessions have been signed out.`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; color: #0F172A; line-height: 1.5; max-width: 560px;">
+        <h2 style="margin-bottom: 12px;">Email address updated</h2>
+        <p>Hello ${safeName},</p>
+        <p>Your account email address was updated to <strong>${safeNewEmail}</strong> and all active sessions were signed out.</p>
+        <p style="color: #64748B; font-size: 13px;">If you did not authorize this change, please contact support immediately.</p>
+      </div>
+    `,
+  });
+}
