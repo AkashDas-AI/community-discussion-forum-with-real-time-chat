@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+export const MESSAGE_STATUSES = ['sent', 'delivered', 'read'];
+
 const messageSchema = new mongoose.Schema(
   {
     conversationKey: {
@@ -24,6 +26,17 @@ const messageSchema = new mongoose.Schema(
       minlength: [1, 'Message cannot be empty'],
       maxlength: [4000, 'Message cannot exceed 4000 characters'],
     },
+    clientMessageId: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Client message ID cannot exceed 100 characters'],
+      default: undefined,
+    },
+    status: {
+      type: String,
+      enum: MESSAGE_STATUSES,
+      default: 'sent',
+    },
     deliveredAt: {
       type: Date,
       default: null,
@@ -40,6 +53,15 @@ const messageSchema = new mongoose.Schema(
 
 messageSchema.index({ conversationKey: 1, createdAt: 1 });
 messageSchema.index({ recipient: 1, readAt: 1 });
+messageSchema.index({ sender: 1, createdAt: -1 });
+messageSchema.index({ recipient: 1, createdAt: -1 });
+messageSchema.index(
+  { conversationKey: 1, sender: 1, clientMessageId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientMessageId: { $type: 'string' } },
+  }
+);
 
 export const Message =
   mongoose.models.Message || mongoose.model('Message', messageSchema);

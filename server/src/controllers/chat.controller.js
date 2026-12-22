@@ -1,0 +1,54 @@
+import {
+  getConversationMetadata,
+  listConversations,
+  listMessages,
+} from '../services/chat.service.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+
+export async function getConversations(req, res, next) {
+  try {
+    const conversations = await listConversations({ userId: req.user.id });
+    return sendSuccess(res, {
+      statusCode: 200,
+      data: { conversations },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getConversation(req, res, next) {
+  try {
+    const { conversationKey } = req.validated?.params || req.params;
+    const conversation = await getConversationMetadata({
+      conversationKey,
+      userId: req.user.id,
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      data: { conversation },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getMessages(req, res, next) {
+  try {
+    const { conversationKey } = req.validated?.params || req.params;
+    const { page, limit } = req.validated?.query || req.query;
+    const result = await listMessages({
+      conversationKey,
+      userId: req.user.id,
+      page,
+      limit,
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      data: { messages: result.items },
+      meta: { pagination: result.pagination },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

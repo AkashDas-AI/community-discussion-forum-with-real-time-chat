@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { env } from './src/config/env.js';
 import { connectDatabase, disconnectDatabase, sanitizeMongoError } from './src/config/database.js';
+import { closeSocketServer, initSocketServer } from './src/sockets/index.js';
 import app from './app.js';
 
 const server = http.createServer(app);
@@ -14,6 +15,7 @@ server.on('error', (err) => {
 async function startServer() {
   try {
     await connectDatabase();
+    initSocketServer(server);
     server.listen(env.port, () => {
       console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
     });
@@ -39,9 +41,10 @@ const shutdown = (signal) => {
 
   const closeDatabaseAndExit = async (exitCode = 0) => {
     try {
+      await closeSocketServer();
       await disconnectDatabase();
     } catch (dbErr) {
-      console.error('Error while disconnecting MongoDB:', sanitizeMongoError(dbErr));
+      console.error('Error while shutting down services:', sanitizeMongoError(dbErr));
       exitCode = 1;
     } finally {
       clearTimeout(forceExitTimer);
